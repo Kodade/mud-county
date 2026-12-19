@@ -4,13 +4,15 @@ const RATE := 16000
 var engine: AudioStreamPlayer
 var sand: AudioStreamPlayer
 var mud: AudioStreamPlayer
+var winch: AudioStreamPlayer
 
 
 func _ready() -> void:
-	# Bake three seamless one-second loops once, keeping audio offline.
+	# Bake seamless one-second loops once, keeping audio offline.
 	var rumble := PackedByteArray()
 	var hiss := PackedByteArray()
 	var slap := PackedByteArray()
+	var whine := PackedByteArray()
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 65
 	var filtered := 0.0
@@ -22,9 +24,12 @@ func _ready() -> void:
 		rumble.append(int(60 * sin(pulse) + 32 * sin(2 * pulse) + 18 * sin(3 * pulse) + 12 * filtered))
 		hiss.append(int(52 * noise))
 		slap.append(int(110 * filtered * pow(0.5 + 0.5 * cos(7 * t), 3)))
+		whine.append(int(55 * sin(210 * t + 0.4 * sin(14 * t)) + 24 * sin(420 * t) + 12 * sin(840 * t)))
 	engine = _loop(rumble)
 	sand = _loop(hiss)
 	mud = _loop(slap)
+	winch = _loop(whine)
+	winch.volume_linear = 0.0
 
 
 func _loop(data: PackedByteArray) -> AudioStreamPlayer:
@@ -51,3 +56,8 @@ func update_sound(truck: RigidBody3D, throttle: float, wet: bool) -> void:
 	sand.volume_linear = 0.0 if wet else tread * 0.18
 	mud.volume_linear = tread if wet else 0.0
 	mud.pitch_scale = 0.6 + tread
+
+
+func update_winch(recovery, reel: float) -> void:
+	winch.pitch_scale = 1.35 - 0.55 * recovery.tension
+	winch.volume_linear = absf(reel) * (0.18 + 0.12 * recovery.tension) if recovery.attached else 0.0

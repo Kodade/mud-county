@@ -2,6 +2,11 @@ extends Node3D
 
 const TrailScenery = preload("res://scripts/trail_scenery.gd")
 const FINISH := 65.0
+const PICKUP_Z := -78.0
+const DROP_MIN_Z := -65.0
+const DROP_MAX_Z := -57.0
+const DROP_HALF_WIDTH := 3.0
+const BOG_START := -72
 const EDGE := 6
 const START_Z := 16
 const END_Z := -84
@@ -13,9 +18,14 @@ func _ready() -> void:
 	_lighting()
 	_patch(START_Z, -24, "sand")
 	_patch(-24, -48, "mud")
-	_patch(-48, END_Z, "sand")
+	_patch(-48, BOG_START, "sand")
+	_patch(BOG_START, END_Z, "mud")
 	_limits()
 	TrailScenery.new().build(self)
+
+
+func anchor_point() -> Vector3:
+	return to_global(Vector3(3.8, height_at(3.8, -43) + 1.0, -43))
 
 
 func point_at(t: float) -> Vector3:
@@ -32,7 +42,10 @@ func _ground(x: float, z: float) -> float:
 	var depth := lerpf(0.06, 0.15, smoothstep(21, 28, d))
 	# Stagger the bumps across the axle while leaving the centre grade measurable.
 	var bump := 0.065 * sin(1.5 * d + x * 0.55) * sin(x * 1.7)
-	return grade + bank + wear * (bump - track * depth)
+	# Build up churned mud beside the tracks without changing the tow path height.
+	var ridge := 1.0 - smoothstep(0.0, 0.48, absf(absf(x) - 1.55))
+	var berm := smoothstep(0, 2, BOG_START - z) * ridge * (0.15 + bump)
+	return grade + bank + berm + wear * (bump - track * depth)
 
 
 # Interpolate on the same diagonal as the collision triangles.
@@ -72,7 +85,10 @@ func _patch(from_z: int, to_z: int, surface: String) -> void:
 					mesh.add_index(index)
 	mesh.generate_normals()
 	var road := StaticBody3D.new()
-	road.name = "Mud" if mud else ("Approach" if from_z == START_Z else "Runout")
+	if mud:
+		road.name = "RecoveryMud" if from_z == BOG_START else "Mud"
+	else:
+		road.name = "Approach" if from_z == START_Z else "Runout"
 	road.set_meta("surface", surface)
 	add_child(road)
 	var ground := MeshInstance3D.new()
