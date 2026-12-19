@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 492 233" width="492" height="233" role="img" aria-label="Mud County">
+<g transform="translate(0 0) scale(1.000000 1)" fill="#FFE7B5" fill-rule="evenodd">
+<path transform="translate(0)" d="M0 0H68L90 59L112 0H180V30H166V112H180V142H110V112H124V60L99 122H80L56 60V112H70V142H0V112H14V30H0Z"/>
+<path transform="translate(190)" d="M0 0H72V30H60V100L68 108H82L90 100V30H78V0H150V30H136V116L110 142H40L14 116V30H0Z"/>
+<path transform="translate(350)" d="M0 0H107L139 32V110L107 142H0V112H14V30H0ZM59 33V109H82L93 98V44L82 33Z"/>
+</g>
+<g transform="translate(0 155) scale(0.995951 1)" fill="#FA8739" fill-rule="evenodd">
+<path transform="translate(0)" d="M14 0H54L68 14V32H44V20H24V58H44V46H68V64L54 78H14L0 64V14Z"/>
+<path transform="translate(78)" d="M14 0H56L70 14V64L56 78H14L0 64V14ZM24 20V58H46V20Z"/>
+<path transform="translate(158)" d="M0 0H36V16H31V58H45V16H40V0H76V16H69V65L56 78H20L7 65V16H0Z"/>
+<path transform="translate(244)" d="M0 0H32L52 39V16H45V0H80V16H73V78H49L28 38V62H35V78H0V62H7V16H0Z"/>
+<path transform="translate(334)" d="M0 0H72V28H54V18H48V62H56V78H16V62H24V18H18V28H0Z"/>
+<path transform="translate(416)" d="M0 0H36V16H31L40 33L49 16H43V0H78V16H72L51 51V62H59V78H19V62H27V51L6 16H0Z"/>
+</g>
+</svg>

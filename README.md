@@ -1,3 +1,5 @@
+![Mud County — an orange recovery truck crosses a flooded trail under mossy cypress trees](assets/brand/repo-header.png)
+
 # Mud County
 
 Explore rural Florida by truck and winch stranded vehicles out of the swamp.
@@ -17,6 +19,8 @@ An old pickup is sunk to its axles beyond a flooded trail. The short route cross
 4. Use the same terrain for deliveries, exploration, timed hill climbs and weekend mud bogs. Tire choice, fuel and damage change which routes are practical.
 
 ## Feel and controls
+
+See the [design guide](DESIGN.md) for terrain cues, the [recovery map and driver display](assets/brand/recovery-guide.png), landing page and [social card](assets/brand/mud-county-social.png).
 
 Set the county in fictional rural Central Florida. Frame the truck against saw palmettos, sandy two-tracks, metal sheds and afternoon storms. Let mud depth show on the tires and make wheelspin audible before the truck bogs down.
 
