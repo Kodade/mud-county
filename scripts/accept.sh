@@ -25,5 +25,6 @@ done
 for phase in save check; do
   check_godot --fixed-fps 60 --script res://tests/events.gd -- "$phase" "$scratch"
 done
+check_godot --fixed-fps 60 --script res://tests/granite.gd -- "$scratch"
 check_godot --quit-after 3
 echo "accept: ok"

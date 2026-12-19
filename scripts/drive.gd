@@ -8,6 +8,7 @@ var cable := preload("res://scripts/cable.gd").new()
 var reel := 0.0
 var wheels: Array[Node3D] = []
 var finished := false
+var fresh_start := true
 var previous_position := Vector3.ZERO
 var sand_route := false
 var map_open := false
@@ -91,10 +92,15 @@ func _map_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("resume_job"):
 		var error := saves.resume_job(self)
 		if error.is_empty():
+			fresh_start = false
 			previous_position = truck.position
 			_present(0)
 		_notify_driver("Job restored" if error.is_empty() else error)
 	display.queue_redraw()
+
+
+func can_preview() -> bool:
+	return fresh_start and weekend.mode == 0 and can_start_weekend()
 
 
 func can_start_weekend() -> bool:
@@ -156,6 +162,7 @@ func _restart(mode: int) -> void:
 	reel = 0
 	notice = ""
 	finished = false
+	fresh_start = mode == 0 and truck.fuel == 100 and truck.damage == 0
 	throttle = 0
 	previous_position = truck.position
 	_present(0)
@@ -188,6 +195,9 @@ func _input(event: InputEvent) -> void:
 		get_tree().paused = not get_tree().paused
 		display.queue_redraw()
 	elif not get_tree().paused:
+		if event.is_action_pressed("granite") and can_preview():
+			get_tree().change_scene_to_file("res://scenes/granite.tscn")
+			return
 		if event.is_action_pressed("weekend_board") or event.is_action_pressed("county_map"):
 			weekend_open = weekend.mode != 0 or event.is_action_pressed("weekend_board")
 			map_open = not weekend_open
@@ -221,6 +231,8 @@ func _physics_process(delta: float) -> void:
 	truck.set_controls(throttle, Input.get_axis("left", "right"), Input.get_action_strength("brake"))
 	if weekend.mode != 0:
 		return
+	if throttle != 0 or not can_change_tires():
+		fresh_start = false
 	reel = Input.get_axis("pay_out", "reel_in")
 	recovery.tick(delta, reel)
 	var finish_z: float = -$Course.FINISH

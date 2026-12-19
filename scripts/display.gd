@@ -72,6 +72,10 @@ func _draw() -> void:
 	draw_style_box(panel, Rect2(24, 112, 232, 36))
 	_text(Vector2(40, 136), "D-pad Up  Weekend events" if pad else "V  Weekend events", 15, GREEN)
 
+	if game.can_preview() and not get_tree().paused:
+		draw_style_box(panel, Rect2(24, 152, 232, 36))
+		_text(Vector2(40, 176), "D-pad Down  Granite Creek" if pad else "G  Granite Creek", 15, GREEN)
+
 	if not racing and recovery.attached:
 		_winch(recovery, y)
 	else:
