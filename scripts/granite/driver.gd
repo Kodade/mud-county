@@ -22,6 +22,10 @@ func _ready() -> void:
 		add_child(child)
 	truck.add_child(wagon)
 	truck.add_child(sound)
+	# Effects run after the truck has completed suspension and drivetrain work.
+	effects.vehicle = truck
+	sound.contacts = effects.tires
+	effects.sampled.connect(_update_audio)
 	cab = wagon.get_node("DriverCamera")
 	get_tree().root.focus_exited.connect(_pause)
 	_restart()
@@ -34,12 +38,13 @@ func _restart() -> void:
 	truck.range_name = "4L"
 	throttle = 0
 	effects.reset()
+	sound.reset()
 	guide.intro = 1.0
 	guide.feedback = 0
 	in_cab = true
 	cab.make_current()
 	_follow(0)
-	wagon.update_vehicle(truck, 0.0, true)
+	_update_wagon(0.0)
 	truck.reset_physics_interpolation()
 
 
@@ -99,13 +104,21 @@ func _physics_process(_delta: float) -> void:
 	truck.set_controls(throttle, Input.get_axis("left", "right"), Input.get_action_strength("brake"))
 
 
+func _update_audio(delta: float) -> void:
+	sound.update_sound(truck, throttle, delta, in_cab)
+
+
+func _update_wagon(delta: float) -> void:
+	if "engine_rpm" in wagon:
+		wagon.set("engine_rpm", sound.rpm)
+	wagon.update_vehicle(truck, delta, in_cab)
+
+
 func _process(delta: float) -> void:
 	if get_tree().paused:
 		return
 	_follow(delta)
-	wagon.update_vehicle(truck, delta, in_cab)
-	sound.update_sound(truck, throttle, delta, in_cab)
-	effects.update_effects(truck, delta)
+	_update_wagon(delta)
 	if absf(truck.speed_mps) > 0.35 or guide.intro < 1:
 		guide.intro = maxf(0, guide.intro - delta)
 	guide.feedback = maxf(0, guide.feedback - delta)

@@ -87,7 +87,8 @@ func advance(delta: float) -> void:
 			pose.origin += (slot.velocity + Vector3.DOWN * 4.9 * slot.age) * slot.age
 			pose.basis = pose.basis.rotated(Vector3.RIGHT, slot.age * 12.0)
 		elif kind == Kind.RIPPLE:
-			pose.basis = pose.basis.scaled(Vector3.ONE * (1.0 + 2.4 * t))
+			pose.origin += slot.velocity * slot.age
+			pose.basis = pose.basis.scaled_local(Vector3(1 + 1.6 * t, 1, 1 + t))
 		elif t < 0.72:
 			continue
 		var tint := slot.color
@@ -99,7 +100,7 @@ func advance(delta: float) -> void:
 		clear()
 
 
-# Original soft-edged twin wave crests and staggered shoulder/center tread blocks.
+# Original soft-edged broken wave crests and staggered shoulder/center tread blocks.
 func _mask() -> ImageTexture:
 	var image := Image.create(128, 128, false, Image.FORMAT_RGBA8)
 	var rng := RandomNumberGenerator.new()
@@ -112,11 +113,11 @@ func _mask() -> ImageTexture:
 			if kind == Kind.DRIP:
 				alpha = 1.0 - smoothstep(0.5, 0.95, Vector2(x, y).length())
 			elif kind == Kind.RIPPLE:
-				var angle := atan2(y, x)
-				var r := Vector2(x, y).length() + 0.023 * sin(7 * angle + x * 6)
-				var crest := 1.0 - smoothstep(0.01, 0.09, absf(r - 0.87))
-				var echo := 1.0 - smoothstep(0.0, 0.12, absf(r - 0.59))
-				alpha = (crest + echo * 0.42) * (0.64 + 0.36 * sin(angle * 5 + r * 8))
+				var curl := x + 0.38 * y * y + 0.09 * sin(12 * y + 3 * x) + 0.035 * sin(31 * y)
+				var streak := 1.0 - smoothstep(0.03, 0.23, absf(curl))
+				var eddy := 1.0 - smoothstep(0.01, 0.16, absf(curl - 0.41 + 0.15 * sin(7 * y)))
+				var gaps := smoothstep(-0.6, 0.55, sin(14 * y + 8 * x) + 0.6 * cos(31 * x - 21 * y))
+				alpha = (streak + 0.62 * eddy) * gaps * (1.0 - smoothstep(0.45, 0.97, absf(y)))
 			else:
 				var u := absf(x)
 				var shoulder := u > 0.51
