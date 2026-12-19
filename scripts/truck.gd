@@ -1,5 +1,7 @@
 extends RigidBody3D
 
+signal contacts_updated(delta: float)
+
 const RADIUS := 0.46
 const REST_HEIGHT := 0.95
 const DROOP := 0.18
@@ -137,6 +139,7 @@ func _physics_process(delta: float) -> void:
 	for i in 4:
 		_update_wheel(i)
 		total_load += _contacts[i].load_n
+	contacts_updated.emit(delta)
 
 	var throttle := _throttle * (1.0 - _brake) if fuel > 0 else 0.0
 	var output := throttle * (1.0 - damage * 0.006)

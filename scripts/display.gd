@@ -1,5 +1,6 @@
 extends Control
 
+const WeekendDisplay := preload("res://scripts/weekend_display.gd")
 const RouteMap := preload("res://scripts/route_map.gd")
 const WATER := preload("res://assets/icons/hud/water.svg")
 const FUEL := preload("res://assets/icons/hud/fuel.svg")
@@ -16,6 +17,7 @@ const DRIVE := preload("res://assets/icons/hud/drive.svg")
 const GRIP := preload("res://assets/icons/hud/grip.svg")
 const LABELS := {"2H": "2WD high", "4H": "4WD high", "4L": "4WD low"}
 @onready var routes := RouteMap.new($"../../Course")
+var events := WeekendDisplay.new()
 var pad := false
 var panel := StyleBoxFlat.new()
 
@@ -31,12 +33,16 @@ func _text(at: Vector2, value: String, pixels: int, tint := PAPER, width := -1) 
 
 func _draw() -> void:
 	var game := get_parent().get_parent()
+	if game.weekend_open:
+		events.board(self, game, pad)
+		return
+	var racing: bool = game.weekend.mode != 0
 	if game.map_open:
 		routes.paint(self, game, pad)
 		return
 
 	var recovery = game.recovery
-	if not recovery.attached and not recovery.delivered and recovery.target != "":
+	if not racing and not recovery.attached and not recovery.delivered and recovery.target != "":
 		_brackets(recovery.hook_point())
 
 	var truck = game.truck
@@ -59,16 +65,23 @@ func _draw() -> void:
 	for i in 6:
 		draw_rect(Rect2(264 + 10 * i, y - 29, 7, 10), ORANGE if i < spin else Color("758971"))
 
-	if recovery.attached:
+	if racing:
+		events.timer(self, game)
+	else:
+		_guidance(game)
+	draw_style_box(panel, Rect2(24, 112, 232, 36))
+	_text(Vector2(40, 136), "D-pad Up  Weekend events" if pad else "V  Weekend events", 15, GREEN)
+
+	if not racing and recovery.attached:
 		_winch(recovery, y)
 	else:
-		_controls(y)
+		_controls(y, racing)
 
 	if get_tree().paused:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.38))
 		_prompt("Paused   ·   Start to resume" if pad else "Paused   ·   Esc to resume")
 	else:
-		_prompt(_objective(recovery, game.finished))
+		_prompt(events.objective(game) if racing else _objective(recovery, game.finished))
 		if game.notice != "":
 			_prompt(game.notice, 84)
 
@@ -95,18 +108,22 @@ func _instruments(game, y: float) -> void:
 	draw_texture_rect(WATER, Rect2(388, y - 138, 24, 24), false, CREEK)
 	_text(Vector2(420, y - 120), "Water %.1f in" % (truck.water_depth * 39.37), 16, CREEK)
 
+
+func _guidance(game) -> void:
 	var route := "Sand Loop" if game.sand_route else "Mud Cut"
-	var cue := "Flags passed" if game.finished else routes.direction(truck, game.sand_route)
+	var cue := "Flags passed" if game.finished else routes.direction(game.truck, game.sand_route)
 	draw_style_box(panel, Rect2(24, 24, 232, 80))
 	_text(Vector2(40, 55), route, 18, ORANGE)
 	_text(Vector2(40, 86), cue, 16)
 	_text(Vector2(152, 86), "View  Map" if pad else "M  Map", 16, GREEN)
 
 
-func _controls(y: float) -> void:
+func _controls(y: float, racing: bool) -> void:
 	var keys := "W / S  Drive / reverse     A / D  Steer     Space  Brake\nF  Range     R  Reset     Esc  Pause"
 	if pad:
 		keys = "RT / LT  Drive / reverse     LS  Steer     A  Brake\nX  Range     Y  Reset     Start  Pause"
+	if racing:
+		keys = keys.replace("Reset", "Retry")
 	draw_style_box(panel, Rect2(size.x - 456, y - 72, 432, 72))
 	draw_multiline_string(ThemeDB.fallback_font, Vector2(size.x - 440, y - 44),
 			keys, HORIZONTAL_ALIGNMENT_RIGHT, 400, 16, -1, PAPER)
