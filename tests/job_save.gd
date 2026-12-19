@@ -113,7 +113,7 @@ func _run() -> void:
 	var data = JSON.parse_string(good)
 	for bad in ["", "broken", "[]", '{"version":0}', '{"version":2}', good.replace("33.25", "1e310")]:
 		_reject(bad)
-	for patch in [{"version":[]}, {"gear":{}}, {"gear":"2H"}, {"gear":"3H"}, {"fuel":101}, {"damage":-1}, {"finished":false},
+	for patch in [{"version":[]}, {"gear":{}}, {"gear":"2H"}, {"gear":"3H"}, {"fuel":101}, {"damage":-1}, {"finished":0},
 			{"pulled_metres":-1}, {"sand_route":1}, {"truck":data.pickup}, {"pickup":null},
 			{"truck":[0, 0.95, 0, 0, 0, 0, 0]}, {"truck":[0, 0.95, 0, 1, 0, 0, 0]},
 			{"pickup":[0, 2.55, -60, 0, 0, 0, 1]}, {"pickup":[0, 20, -78, 0, 0, 0, 1]},
