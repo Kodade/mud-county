@@ -12,6 +12,7 @@ check_godot() {
 }
 check_godot --import
 check_godot --fixed-fps 60 --script res://tests/handling.gd
+check_godot --fixed-fps 60 --script res://tests/rollover.gd
 check_godot --fixed-fps 60 --script res://tests/smoke.gd
 check_godot --quit-after 3
 echo "accept: ok"
