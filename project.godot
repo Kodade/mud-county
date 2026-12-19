@@ -56,3 +56,18 @@ pause={
 "deadzone": 0.18,
 "events": [Object(InputEventKey,"physical_keycode":4194305), Object(InputEventJoypadButton,"button_index":6)]
 }
+
+hook={
+"deadzone": 0.18,
+"events": [Object(InputEventKey,"physical_keycode":69), Object(InputEventJoypadButton,"button_index":1)]
+}
+
+reel_in={
+"deadzone": 0.18,
+"events": [Object(InputEventKey,"physical_keycode":81), Object(InputEventJoypadButton,"button_index":10)]
+}
+
+pay_out={
+"deadzone": 0.18,
+"events": [Object(InputEventKey,"physical_keycode":90), Object(InputEventJoypadButton,"button_index":9)]
+}
