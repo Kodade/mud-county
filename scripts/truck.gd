@@ -37,14 +37,23 @@ func _init() -> void:
 	can_sleep = false
 	collision_layer = 2
 	collision_mask = 1
-	var box := BoxShape3D.new()
-	box.size = Vector3(1.86, 0.8, 4.48)
-	var collision := CollisionShape3D.new()
-	collision.shape = box
-	add_child(collision)
+	# Keep the sprung mass centered between the axles when adding the roof.
+	center_of_mass_mode = CENTER_OF_MASS_MODE_CUSTOM
+	center_of_mass = Vector3.ZERO
+	_add_box(Vector3(1.86, 0.8, 4.48), Vector3.ZERO)
+	_add_box(Vector3(1.83, 0.7, 1.22), Vector3(0, 0.75, -0.04))
 	for mount: Vector3 in MOUNTS:
 		_contacts.append(Contact.new())
 		wheel_centers.append(mount + Vector3.DOWN * (REST_HEIGHT - RADIUS))
+
+
+func _add_box(size: Vector3, offset: Vector3) -> void:
+	var box := BoxShape3D.new()
+	box.size = size
+	var collision := CollisionShape3D.new()
+	collision.shape = box
+	collision.position = offset
+	add_child(collision)
 
 
 func _ready() -> void:
