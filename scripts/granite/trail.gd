@@ -26,6 +26,8 @@ func _ready() -> void:
 	add_child(_solid)
 	for band in [[-16,22,"sand"], [22,30,"water"], [30,41,"sand"], [41,55,"mud"], [55,108,"sand"]]:
 		_ground(band[0], band[1], band[2], earth)
+	# Mirror scenery behind the rear stop has no collision.
+	_ground(-32, -16, "", _stone)
 	var stream := PlaneMesh.new()
 	stream.size = Vector2(72, 12)
 	var water := ShaderMaterial.new()
@@ -56,6 +58,7 @@ func height_at(x: float, z: float) -> float:
 	var bank := smoothstep(3.4, 6, absf(d - 26))
 	var hill := (2.9 + 4 * noise + 1.45 * sin(z * 0.24 + signf(x))) * bank
 	hill -= 7 * smoothstep(80, 105, d)
+	bed += smoothstep(16, 31, z) * (7.5 + noise * 4 + sin(x * 0.4))
 	return bed + edge * (hill + 0.28 * noise) + smoothstep(88, 105, d) * (noise * 3 - 4)
 
 
@@ -78,6 +81,8 @@ func _ground(start: int, finish: int, surface: String, material: Material) -> vo
 	grid.generate_normals()
 	var mesh := grid.commit()
 	_show_mesh(mesh)
+	if surface.is_empty():
+		return
 	var body := StaticBody3D.new()
 	body.set_meta("surface", surface)
 	if surface == "water":
@@ -118,6 +123,9 @@ func _ridges(texture: Texture2D) -> void:
 	var trees := SurfaceTool.new()
 	trees.begin(Mesh.PRIMITIVE_TRIANGLES)
 	trees.set_material(material)
+	var relief := FastNoiseLite.new()
+	relief.frequency = 1.0
+	relief.fractal_octaves = 2
 	const STEPS := 1024
 	for layer in 4:
 		var radius: float = [155, 275, 490, 830][layer]
@@ -127,26 +135,31 @@ func _ridges(texture: Texture2D) -> void:
 		for col in STEPS + 1:
 			var angle := TAU * col / STEPS
 			var dir := Vector3(sin(angle), 0, cos(angle))
-			var sample_at := dir * 39 + Vector3.RIGHT * 80 * layer
-			var saddle := smoothstep(0.0, 0.87, absf(sin(angle + 0.23 * cos(layer * 3.0))))
-			var crest := 0.023 + layer * 0.087 + saddle * (0.19 - layer * 0.025)
-			crest += 0.061 * sin(angle * 5 + layer * 2.3) + 0.13 * _relief.get_noise_3dv(sample_at)
-			crest += (0.016 + layer * 0.011) * _relief.get_noise_3dv(sample_at * 7)
+			var sample_at := dir * (1.6 + layer * 0.36) + Vector3.RIGHT * 12 * layer
+			var saddle := smoothstep(0.0, 0.92, absf(sin(angle + 0.29 * cos(layer * 3.0))))
+			var crest := 0.015 + layer * 0.074 + saddle * (0.145 - layer * 0.017)
+			crest += 0.048 * sin(angle * 4 + layer * 2.3) + 0.068 * relief.get_noise_3dv(sample_at)
+			crest += 0.009 * relief.get_noise_3dv(sample_at * 5)
+			if layer == 3:
+				crest -= 0.105 * (1.0 - smoothstep(0.02, 0.48, absf(angle - PI + 0.11)))
 			for row in 17:
 				var t := row / 16.0
-				var spur := _relief.get_noise_3dv(sample_at * 2.8 + Vector3.UP * t * 14)
-				var depth := 0.63 + t * 0.37 + spur * 0.094
-				var point := dir * radius * depth
+				# Vary elevation across the face so gullies break up before the crest.
+				var spur := relief.get_noise_3dv(sample_at * 2.1 + Vector3.UP * t * 1.35)
+				var point := dir * radius * (0.62 + t * 0.38)
 				point.z -= 44
 				point.y = lerpf(-42, radius * crest, smoothstep(-0.1, 1.05, t)) + 5
+				point.y += radius * spur * 0.038
 				ridge.set_color(Color(layer / 3.0, t, 0))
 				ridge.add_vertex(point)
 				if row and col:
 					var k := col * 17 + row
 					for index in [k-18,k-1,k,k-18,k,k-17]:
 						ridge.add_index(index)
-				if layer < 2 and row >= 12 and rng.randf() > 0.35:
-					_fir(trees, point, dir, rng.randf_range(3, 12), layer)
+				if layer < 2 and row >= 8 and point.y < 34:
+					var grove := relief.get_noise_3dv(sample_at * 9 + Vector3.UP * t * 6)
+					if grove > 0.08 and rng.randf() < 0.52:
+						_fir(trees, point, dir, rng.randf_range(1.6, 4.8), layer)
 		ridge.generate_normals()
 		_show_mesh(ridge.commit()).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_show_mesh(trees.commit()).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -183,11 +196,11 @@ func _rocks() -> void:
 		var cloud := MultiMesh.new()
 		cloud.mesh = mesh
 		cloud.transform_format = MultiMesh.TRANSFORM_3D
-		cloud.instance_count = 218
+		cloud.instance_count = 220
 		var batch := MultiMeshInstance3D.new()
 		batch.multimesh = cloud
 		add_child(batch)
-		for i in cloud.instance_count:
+		for i in 218:
 			var z := _rng.randf_range(-99, 11)
 			var radius := _rng.randf_range(0.025, 0.13)
 			var x := _rng.randf_range(1.6, 6)
@@ -211,6 +224,13 @@ func _rocks() -> void:
 				var hull := ConvexPolygonShape3D.new()
 				hull.points = Transform3D(Basis.from_scale(size), Vector3.ZERO) * vertices
 				_shape(_solid, hull, Transform3D(basis, pose.origin))
+		# Keep the trail random sequence identical when adding background rocks.
+		for i in 2:
+			var x := variant * 4.1 - 10.5 + i * 1.9
+			var z := 18.5 + i * 4 + sin(variant * 3.7)
+			var at := Vector3(x, height_at(x, z), z)
+			var basis := Basis(Vector3.UP, variant).scaled(Vector3(2.6, 1.6 + sin(x) * 0.6, 2))
+			cloud.set_instance_transform(218 + i, Transform3D(basis, at))
 
 
 func _lighting(texture: Texture2D) -> void:

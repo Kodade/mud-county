@@ -16,11 +16,13 @@ func plant(trail: Node3D, rng: RandomNumberGenerator) -> void:
 	bark.set_shader_parameter("grain", trail._stone.get_shader_parameter("grain"))
 	var grass := StandardMaterial3D.new()
 	grass.vertex_color_use_as_albedo = true
+	grass.metallic_specular = 0.0
+	grass.albedo_color = Color("c4c5af")
 	grass.cull_mode = BaseMaterial3D.CULL_DISABLED
 	for variant in 6:
 		var tree := _pine(bark, pine, variant >= 4)
-		var batch := _batch(trail, tree, 44)
-		for i in batch.instance_count:
+		var batch := _batch(trail, tree, 48)
+		for i in 44:
 			var x := rng.randf_range(4.2, 14.0) if variant < 4 else rng.randf_range(14, 34)
 			x *= -1 if i % 2 else 1
 			var z := rng.randf_range(-94, 14)
@@ -37,6 +39,12 @@ func plant(trail: Node3D, rng: RandomNumberGenerator) -> void:
 				trunk.radius = scale * 0.27
 				trunk.height = 8
 				trail._shape(trail._solid, trunk, Transform3D(pose, at + pose.y * 4))
+		for i in 4:
+			var x := variant * 5.3 - 13 + sin(i * 4 + variant) * 2.5
+			var z := 19 + i * 3.4 + cos(variant * 2.4)
+			var at := Vector3(x, trail.height_at(x, z) - 0.65, z)
+			var pose := Basis(Vector3.UP, x).scaled(Vector3.ONE * (0.83 + sin(z) * 0.24))
+			batch.set_instance_transform(44 + i, Transform3D(pose, at))
 	for kind in 3:
 		var bush := _understory(pine, grass, kind)
 		var batch := _batch(trail, bush, 1050 if kind else 149)
