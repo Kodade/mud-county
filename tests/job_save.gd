@@ -119,6 +119,24 @@ func _run() -> void:
 			{"pickup":[0, 2.55, -60, 0, 0, 0, 1]}, {"pickup":[0, 20, -78, 0, 0, 0, 1]},
 			{"truck":[90, 0.95, 0, 0, 0, 0, 1]}]:
 		_reject(JSON.stringify(data.merged(patch, true)))
+	for key in ["truck", "pickup"]:
+		for pose in [
+			[5.9, 1.7, 0, 0, 0, sin(0.14), cos(0.14)],
+			[-30, 1.7, 0, 0, 0, 0, 1],
+			[-28, 1.7, 0, 0, sin(PI / 8), 0, cos(PI / 8)],
+			[0, 0.95, 13.9, 0, 0, 0, 1],
+			[0, 2.55, -82, 0, sin(PI / 8), 0, cos(PI / 8)],
+		]:
+			var bad: Dictionary = data.duplicate()
+			bad[key] = pose
+			_reject(JSON.stringify(bad))
+	for pose in [
+		[-29.12, 1.7, 0, 0, 0, 0, 1],
+		[0, 0.95, 13.81, 0, 0, 0, 1],
+		[-27.8, 1.7, 0, 0, sin(PI / 8), 0, cos(PI / 8)],
+	]:
+		_put(JSON.stringify(data.merged({"truck":pose}, true)))
+		_check(saves.resume_job(game) == "", "Refused legal wall contact " + str(pose))
 	_put(good)
 	_check(Save.new(path).resume_job(game) == "", "Resume failed")
 	_check(t.global_transform.is_equal_approx(before) and p.global_transform.is_equal_approx(pickup), "Poses")
@@ -136,14 +154,19 @@ func _run() -> void:
 	paused = true
 	_check(t.position.distance_to(before.origin) < 0.05 and p.position.distance_to(pickup.origin) < 0.05, "Drift")
 	_check(saves.save_job(game) == "", "Valid replacement")
-	for bad in ["", "damaged", '{"version":0}', '{"version":99}']:
-		_put(bad)
+	var truncated := good.to_utf8_buffer() + PackedByteArray([0]) + "garbage".to_utf8_buffer()
+	for bad in [PackedByteArray(), "damaged".to_utf8_buffer(), '{"version":0}'.to_utf8_buffer(),
+			'{"version":99}'.to_utf8_buffer(), truncated, good.to_utf8_buffer() + PackedByteArray([255])]:
+		var file := FileAccess.open(path, FileAccess.WRITE)
+		file.store_buffer(bad)
+		file.close()
+		_check(saves.resume_job(game) != "", "Accepted damaged checkpoint")
 		_check(saves.save_job(game) == "", "Replace invalid slot")
 		var found := false
 		for name in DirAccess.get_files_at(folder):
-			if name.begins_with("job.json.bak.") and FileAccess.get_file_as_string(folder.path_join(name)) == bad:
+			if name.begins_with("job.json.bak.") and FileAccess.get_file_as_bytes(folder.path_join(name)) == bad:
 				found = true
-		_check(found, "Lost backup " + bad)
+		_check(found, "Lost backup of %d bytes" % bad.size())
 	var ford := course.route_points(true)[30]
 	t.reset_truck()
 	t.position = ford + Vector3.UP * Player.REST_HEIGHT
