@@ -2,6 +2,7 @@ extends Node3D
 
 const TrailScenery = preload("res://scripts/trail_scenery.gd")
 const FINISH := 65.0
+const FLAG_HALF_WIDTH := 4.35
 const PICKUP_Z := -78.0
 const DROP_MIN_Z := -65.0
 const DROP_MAX_Z := -57.0

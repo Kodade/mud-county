@@ -38,10 +38,10 @@ func build(course: Node3D) -> void:
 				var x := rim - side * rng.randf_range(0.05, 2.15)
 				var at := z - rng.randf()
 				_grass(Vector3(x, course.height_at(x, at) - 0.04, at))
-		for z in [0, -12, -24, -36, -48, -65]:
+		for z in [0, -12, -24, -36, -48, -course.FINISH]:
 			if side < 0 and z in [-12, -48]:
 				continue
-			var x: float = side * 4.35
+			var x: float = side * course.FLAG_HALF_WIDTH
 			_marker(Vector3(x, course.height_at(x, z), z), z == -course.FINISH)
 		for i in 95:
 			var pos := Vector3(rim + side * rng.randf_range(7, 32), -1, rng.randf_range(-104, 35))
