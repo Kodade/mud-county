@@ -2,27 +2,8 @@ extends SceneTree
 
 const Save := preload("res://scripts/job_save.gd")
 
-# Exercise the M2 bodies and recovery with the pending M3 contract.
-class Player extends "res://scripts/truck.gd":
-	var fallback := {"mud_tires": false, "front_locked": false, "rear_locked": false,
-		"fuel": 100.0, "damage": 0.0, "water_depth": 0.0}
-
-	func _get(key: StringName):
-		return fallback.get(key)
-
-	func _set(key: StringName, value) -> bool:
-		if not fallback.has(key):
-			return false
-		fallback[key] = value
-		return true
-
-
-class Course extends "res://scripts/course.gd":
-	func contains_position(x: float, z: float) -> bool:
-		return absf(x) < EDGE and z >= END_Z and z <= START_Z
-
-	func water_depth_at(_x: float, _z: float) -> float:
-		return 0.0
+const Player := preload("res://scripts/truck.gd")
+const Course := preload("res://scripts/course.gd")
 
 
 class Game extends Node3D:
@@ -163,6 +144,20 @@ func _run() -> void:
 			if name.begins_with("job.json.bak.") and FileAccess.get_file_as_string(folder.path_join(name)) == bad:
 				found = true
 		_check(found, "Lost backup " + bad)
+	var ford := course.route_points(true)[30]
+	t.reset_truck()
+	t.position = ford + Vector3.UP * Player.REST_HEIGHT
+	paused = false
+	for i in 40:
+		await physics_frame
+	paused = true
+	var wet_pose: Transform3D = t.global_transform
+	_check(t.water_depth > 0 and t.position.x < -18, "West ford contact")
+	game.finished = false
+	_check(saves.save_job(game) == "", "West ford save")
+	t.reset_truck()
+	_check(saves.resume_job(game) == "" and t.global_transform.is_equal_approx(wet_pose)
+		and t.water_depth > 0 and t.water_depth == course.water_depth_at(t.position.x, t.position.z), "West ford restore")
 	_cleanup()
 
 
