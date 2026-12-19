@@ -6,10 +6,8 @@ Explore rural Florida by truck and winch stranded vehicles out of the swamp.
 
 **Single-player** · Godot 4.8 · GDScript · Desktop first · [MIT](LICENSE)
 
-> **Development status — M1 playtest**
-> Drive the 65 m trail from source. Recovery jobs, winching and route choices are planned. There is no published build yet.
-
-An old pickup is sunk to its axles beyond a flooded trail. The short route crosses soft mud. The long route has firmer sand and a better angle for the winch. You have to get both trucks out.
+> **M2 · First recovery playtest**
+> Run from source. Cross the flags at 65 m, then winch the stranded pickup back onto the marked sand. Route choices come in M3. There is no published build yet.
 
 ## Planned recovery loop
 
@@ -30,7 +28,10 @@ Set the county in fictional rural Central Florida. Frame the truck against saw p
 | Steer | A / D | Left stick |
 | Brake | Space | A |
 | Cycle 2H → 4H → 4L | F | X |
-| Reset to start in 2H | R | Y |
+| Attach / detach | E | B |
+| Hold to reel in | Q | RB |
+| Hold to pay out | Z | LB |
+| Reset both trucks and restart in 2H | R | Y |
 | Pause / resume | Esc | Start |
 
 Losing focus pauses the drive. Resume explicitly after switching back.
@@ -46,11 +47,17 @@ godot --path .
 scripts/accept.sh
 ```
 
-`scripts/accept.sh` imports the project, runs slope and integrated driving tests and boots the main scene for a few frames. Test driving feel and packaging separately.
+`scripts/accept.sh` imports the project, runs headless regression tests and boots the main scene for a few frames. Test driving feel and packaging separately.
 
 ## Try the climb
 
-Hold W straight down the ruts until the rear tires spin and speed falls to zero. Keep the throttle down. Tap F once to creep in 4H, then again for 4L. Pass the checkered flags, brake and reverse. [Repeatable checks](docs/HANDOFF.md) cover reset and camera clearance.
+Hold W straight down the ruts until the rear tires spin and speed falls to zero. Keep the throttle down. Tap F once to creep in 4H, then again for 4L. Brake at the checkered flags.
+
+## Recover the pickup
+
+Face the pickup and wait for **Hook pickup**. The brackets mark the nearest valid target ahead within 18 m. Press E, hold Space and reel in with Q for about 3½ seconds. Release both and reverse straight with S until **Pickup delivered** appears. The line releases automatically.
+
+If you see **Overload**, hold Z to ease the load. To pull your own truck free at the first bog, hook the marked post instead, reel in and detach before driving on. See the [playtest](docs/HANDOFF.md) for failure and retry checks.
 
 ## Roadmap
 

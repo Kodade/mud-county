@@ -1,6 +1,6 @@
 # Mud County
 
-Explore rural Florida by truck and winch stranded vehicles out of the swamp. M1 is playable from source and awaiting hands-on validation. Start with [the handoff](docs/HANDOFF.md) and verify the [milestone plan](docs/PLAN.md) against current issues and source.
+Explore rural Florida by truck and winch stranded vehicles out of the swamp. M1 landed in #7. Start with [the recovery playtest and open checks](docs/HANDOFF.md) and verify the [milestone plan](docs/PLAN.md) against current issues and source.
 
 ## Local workflow
 
@@ -13,7 +13,7 @@ godot --path .
 scripts/accept.sh
 ```
 
-`scripts/accept.sh` imports the project, runs headless handling and integrated driving tests and boots the main scene for a few frames. Test driving feel and packaging separately.
+`scripts/accept.sh` imports the project, runs the headless regression suite and boots the main scene for a few frames. Test driving feel and packaging separately.
 
 ## Architecture
 
@@ -26,6 +26,7 @@ Use a rigid chassis with raycast suspension at four wheels. Separate suspension 
 ## Review
 
 - Repeat the same slope in sand and mud, compare progress in two drive modes and reset while stuck. Check for unstable forces, floating wheels and a stranded camera.
+- Test the fixed anchor, detach under load, retry and verify one delivery per attempt. Keep the trail flag separate from delivery.
 - Extend `scripts/accept.sh` as behavior lands. Keep checks reproducible on a clean clone.
 - Record actual devices, resolution, performance and playtest observations separately from automated results.
 - Preserve single-player offline operation, local saves and MIT distribution. Keep runtime assets local and record their provenance.
