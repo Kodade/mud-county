@@ -4,9 +4,9 @@
 
 ## First decision to test
 
-An old pickup is sunk to its axles beyond a flooded trail. The short route crosses soft mud. The long route has firmer sand and a better angle for the winch. You have to get both trucks out.
+Take the 65 m Mud Cut through soft ruts or follow the 79.2 m Sand Loop through a 0.24 m ford. Both join at the flags. Compare traction, steering and fuel left at the same recovery point.
 
-[M1](https://github.com/Kodade/mud-county/pull/7) established the single trail. [M2](https://github.com/Kodade/mud-county/issues/2) tests extraction and delivery on that trail. The route choice above belongs to [M3](https://github.com/Kodade/mud-county/issues/3).
+[M1](https://github.com/Kodade/mud-county/pull/7) established the single trail. [M2](https://github.com/Kodade/mud-county/pull/8) added extraction and delivery. [M3](https://github.com/Kodade/mud-county/issues/3) adds route guidance, truck setup and local checkpoints. [Weekend events](#delivery-order) remain planned.
 
 ## Delivery order
 
@@ -26,7 +26,7 @@ Godot 4.8 · GDScript · Desktop first
 
 `project.godot` boots `scenes/main.tscn`. Keep scene composition in `scenes/`, vehicle math and rules in `scripts/` and headless tests in `tests/`. Use the physics tick for forces.
 
-Use a rigid chassis with raycast suspension at four wheels. Separate suspension travel, surface grip and drivetrain forces. Author a short route with tagged surface patches and fixed anchors. Bound winch forces, release on reset and keep mission progress independent of the camera.
+Use a rigid chassis with raycast suspension at four wheels. Separate suspension travel, surface grip and drivetrain forces. Use the course geometry for both the north-up map and driving guidance. Route choice must leave both trails open. Bound winch forces, release on reset and keep mission progress independent of the camera.
 
 Save versioned records locally. Verify empty, corrupt and older saves without overwriting recoverable data. Pause safely on lost focus. Use original assets and maintain [credits](../CREDITS.md).
 
@@ -37,5 +37,7 @@ Run `scripts/accept.sh` in CI and locally. M0 checks project integrity. M1 adds 
 **M1 regression cases** — Repeat the same slope in sand and mud, compare progress in two drive modes and reset while stuck. Check for unstable forces, floating wheels and a stranded camera.
 
 **M2 regression cases** — Pull from a fixed anchor, pay out, pause, detach under load and retry. Verify reset clears both trucks’ cable forces. Require at least 1 m of pickup travel under tension toward the landing and an upright, grounded pickup in the marked zone. Count delivery once per attempt, even after re-entry. Check keyboard and controller feedback using the [playtest](HANDOFF.md#m2-recovery-playtest).
+
+**M3 regression cases** — Follow both routes to the pickup. Compare stock and mud tires, axle locks on uneven grip, water drag, fuel under slip and power after impact. Check paused map controls separately from driving inputs. Resume a stopped job after relaunch and verify invalid saves leave the live job intact. See the [county routes playtest](HANDOFF.md#m3-county-routes-playtest).
 
 Target macOS, Windows and Linux. A later web edition at `mudcounty.kodade.com` depends on measured browser performance. Release packaging, public deployment and DNS are separate decisions.
