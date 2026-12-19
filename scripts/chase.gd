@@ -17,9 +17,9 @@ func follow(truck: Node3D, course: Node3D, recovery, delta: float) -> void:
 		var hook: Vector3 = recovery.hook_point()
 		aim = pivot.lerp(recovery.pickup.global_position if recovery.target == "Pickup" else hook, 0.5)
 		eye = aim + Vector3(-5, 4 + pivot.distance_to(hook) * 0.75, 0.6)
-		eye.x = maxf(eye.x, -3.25)
+		eye.x = maxf(eye.x, minf(-3.25, pivot.x - 3.25))
 	# The trees are visual only. Keep the boom inside the clearing, even at full lock.
-	eye.x = clampf(eye.x, -course.EDGE + 1, course.EDGE - 1)
+	eye.x = clampf(eye.x, course.WEST + 1, course.EDGE - 1)
 	eye.z = clampf(eye.z, course.END_Z + 1, course.START_Z - 1)
 	if not recovery.attached:
 		eye.y += 3.35 + maxf(0, 6 - eye.distance_to(pivot)) * 0.45

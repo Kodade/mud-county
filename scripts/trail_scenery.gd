@@ -20,9 +20,10 @@ func build(course: Node3D) -> void:
 	mesh.set_material(material)
 	_box(Vector3(0, -2, -34), Vector3(120, 3, 200), Color("454e30"))
 	for side: int in [-1, 1]:
+		var rim: float = course.WEST if side < 0 else course.EDGE
 		for i in range(course.START_Z, course.END_Z, -1):
 			var z := float(i)
-			var base := Vector3(side * course.EDGE, course.height_at(side * course.EDGE, z), z)
+			var base := Vector3(rim, course.height_at(rim, z), z)
 			var next := Vector3(base.x, course.height_at(base.x, z - 1), z - 1)
 			var span := Vector3.RIGHT * side * 36
 			if side > 0:
@@ -34,18 +35,21 @@ func build(course: Node3D) -> void:
 			if i % 2 == 0:
 				_palmetto(base + Vector3(side * rng.randf_range(-0.1, 1), -0.15, 0))
 			for tuft in 9:
-				var x := side * rng.randf_range(3.85, 5.95)
+				var x := rim - side * rng.randf_range(0.05, 2.15)
 				var at := z - rng.randf()
 				_grass(Vector3(x, course.height_at(x, at) - 0.04, at))
 		for z in [0, -12, -24, -36, -48, -65]:
+			if side < 0 and z in [-12, -48]:
+				continue
 			var x: float = side * 4.35
 			_marker(Vector3(x, course.height_at(x, z), z), z == -course.FINISH)
 		for i in 95:
-			var pos := Vector3(side * rng.randf_range(13, 38), -1, rng.randf_range(-104, 35))
+			var pos := Vector3(rim + side * rng.randf_range(7, 32), -1, rng.randf_range(-104, 35))
 			_grove(pos)
 	for z in [course.START_Z + 2, course.END_Z - 2]:
 		for i in 22:
-			_grove(Vector3(rng.randf_range(-15, 15), -1, z + signi(z) * rng.randf_range(0, 9)))
+			_grove(Vector3(rng.randf_range(course.WEST - 5, 15), -1, z + signi(z) * rng.randf_range(0, 9)))
+	_loop(course)
 	_drop_zone(course)
 	_anchor(course.to_local(course.anchor_point()))
 	mesh.generate_normals()
@@ -53,6 +57,90 @@ func build(course: Node3D) -> void:
 	scenery.name = "Flatwoods"
 	scenery.mesh = mesh.commit()
 	course.add_child(scenery)
+
+
+func _loop(course: Node3D) -> void:
+	var route: PackedVector3Array = course.route_points(true)
+	for i in range(5, 56):
+		var right := (route[i + 1] - route[i - 1]).cross(Vector3.UP).normalized()
+		for side: int in [-1, 1]:
+			var p := route[i] + right * side * 4.2
+			if absf(p.x) < 4 or course.trail_distance(p.x, p.z) < 3.6:
+				continue
+			p.y = course.height_at(p.x, p.z)
+			if i % 6 == 0:
+				_marker(p, false)
+			for tuft in 10:
+				var q := p + right * side * rng.randf_range(0, 1.8)
+				q.z += rng.randf_range(-0.6, 0.6)
+				if q.x > -4:
+					continue
+				q.y = course.height_at(q.x, q.z) - 0.04
+				_grass(q)
+				if tuft == 0 and i % 3 == 0:
+					_palmetto(q)
+	# Continue the verge past the junctions into the open flatwoods.
+	for i in 520:
+		var x := rng.randf_range(course.WEST + 2, -4)
+		var z := rng.randf_range(course.END_Z, course.START_Z)
+		if course.trail_distance(x, z) < 4.5 or course.water_depth_at(x, z) > 0:
+			continue
+		var p := Vector3(x, course.height_at(x, z) - 0.05, z)
+		_grass(p)
+		if i % 5 == 0:
+			_palmetto(p)
+	for z in range(-18, -43, -2):
+		for i in 18:
+			var x := rng.randf_range(-13, -4)
+			if course.trail_distance(x, z) > 4:
+				_grass(Vector3(x, course.height_at(x, z) - 0.04, z))
+	_sign(course, -4.6, -15, "↖ SAND LOOP", "↑ MUD CUT", 0.25)
+	_sign(course, -12, -49, "FLAGS ↗", "", -0.65)
+	_creek(course)
+
+
+func _sign(course: Node3D, x: float, z: float, upper: String, lower: String, yaw: float) -> void:
+	var base := Vector3(x, course.height_at(x, z), z)
+	_box(base + Vector3.UP, Vector3(0.15, 2.2, 0.15), BARK)
+	var normal := Vector3.BACK.rotated(Vector3.UP, yaw)
+	var half := Vector3.RIGHT.rotated(Vector3.UP, yaw) * 1.45
+	for line in [upper, lower]:
+		if line.is_empty():
+			continue
+		var center := base + normal * 0.13 + Vector3.UP * (2.1 if line == upper else 1.45)
+		var h := Vector3.UP * 0.3
+		_quad(center - half - h, center - half + h, center + half + h, center + half - h, BLAZE)
+		var label := Label3D.new()
+		label.text = line
+		label.font_size = 64
+		label.pixel_size = 0.0055
+		label.modulate = Color("0e211b")
+		label.outline_size = 0
+		label.position = center + normal * 0.015
+		label.rotation.y = yaw
+		course.add_child(label)
+
+
+func _creek(course: Node3D) -> void:
+	var creek := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(course.FORD_EAST - course.WEST, course.FORD_START - course.FORD_END)
+	var water := StandardMaterial3D.new()
+	water.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	water.albedo_color = Color("456d68c0")
+	water.roughness = 0.13
+	water.metallic = 0.35
+	plane.material = water
+	creek.mesh = plane
+	creek.position = Vector3(course.WEST + plane.size.x / 2, 0, course.FORD_END + plane.size.y / 2)
+	course.add_child(creek)
+	# Broken bands of reflected sky between reed beds.
+	for i in 130:
+		var p := Vector3(rng.randf_range(course.WEST + 1, course.FORD_EAST - 1), 0.008,
+			rng.randf_range(course.FORD_END + 0.2, course.FORD_START - 0.2))
+		var ripple := Vector3.RIGHT * rng.randf_range(0.12, 0.95)
+		_triangle(p - ripple, p + Vector3.FORWARD * rng.randf_range(0.03, 0.12), p + ripple,
+			Color("659494").lerp(Color("b6dbe7"), rng.randf()))
 
 
 func _drop_zone(course: Node3D) -> void:
