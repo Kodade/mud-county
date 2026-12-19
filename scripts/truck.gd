@@ -36,7 +36,7 @@ func _init() -> void:
 	mass = 2000.0
 	can_sleep = false
 	collision_layer = 2
-	collision_mask = 1
+	collision_mask = 3  # Terrain and trucks. Suspension rays only see terrain.
 	# Keep the sprung mass centered between the axles when adding the roof.
 	center_of_mass_mode = CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = Vector3.ZERO
