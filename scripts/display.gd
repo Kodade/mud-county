@@ -15,7 +15,7 @@ const STOP := Color("ff8376")
 const DRIVE := preload("res://assets/icons/hud/drive.svg")
 const GRIP := preload("res://assets/icons/hud/grip.svg")
 const LABELS := {"2H": "2WD high", "4H": "4WD high", "4L": "4WD low"}
-var routes: RouteMap
+@onready var routes := RouteMap.new($"../../Course")
 var pad := false
 var panel := StyleBoxFlat.new()
 
@@ -31,9 +31,7 @@ func _text(at: Vector2, value: String, pixels: int, tint := PAPER, width := -1) 
 
 func _draw() -> void:
 	var game := get_parent().get_parent()
-	if routes == null and "map_open" in game:
-		routes = RouteMap.new(game.get_node("Course"))
-	if routes and game.map_open:
+	if game.map_open:
 		routes.paint(self, game, pad)
 		return
 
@@ -50,10 +48,9 @@ func _draw() -> void:
 	draw_rect(Rect2(120, y - 84, 1, 68), Color("758971"))
 	var drive_icon := Rect2(140, y - 80, 24, 24)
 	draw_texture_rect(DRIVE, drive_icon, false, GREEN)
-	if routes:
-		if truck.range_name == "2H":
-			draw_texture_rect_region(DRIVE, Rect2(140, y - 80, 24, 10), Rect2(0, 0, 48, 20), Color("758971"))
-		_instruments(game, y)
+	if truck.range_name == "2H":
+		draw_texture_rect_region(DRIVE, Rect2(140, y - 80, 24, 10), Rect2(0, 0, 48, 20), Color("758971"))
+	_instruments(game, y)
 	_text(Vector2(176, y - 54), truck.range_name, 36, SAND)
 	_text(Vector2(140, y - 20), LABELS[truck.range_name], 18)
 	var spin: int = roundi(truck.slip * 6)
@@ -72,7 +69,7 @@ func _draw() -> void:
 		_prompt("Paused   ·   Start to resume" if pad else "Paused   ·   Esc to resume")
 	else:
 		_prompt(_objective(recovery, game.finished))
-		if routes and game.notice != "":
+		if game.notice != "":
 			_prompt(game.notice, 84)
 
 
@@ -135,9 +132,7 @@ func _objective(job, finished: bool) -> String:
 
 func _prompt(message: String, top := 24) -> void:
 	var width := ThemeDB.fallback_font.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 40
-	var left := (size.x - width) / 2
-	if routes:
-		left = maxf(272, left)
+	var left := maxf(272, (size.x - width) / 2)
 	draw_style_box(panel, Rect2(left, top, width, 52))
 	_text(Vector2(left, top + 33), message, 20, SAND, width)
 

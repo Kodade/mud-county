@@ -89,11 +89,10 @@ func _transform(a: Array) -> Transform3D:
 	return Transform3D(Basis(q.normalized()), Vector3(a[0], a[1], a[2]))
 
 
-func _place(body, pose: Array, course) -> void:
+func _place(body: Truck, pose: Array, course) -> void:
 	body.global_transform = _transform(pose)
 	body.reset_physics_interpolation()
-	if "water_depth" in body:
-		body.water_depth = course.water_depth_at(pose[0], pose[2])
+	body.water_depth = course.water_depth_at(pose[0], pose[2])
 
 
 func _number(value) -> bool:
