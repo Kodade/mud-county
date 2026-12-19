@@ -25,8 +25,8 @@ func _text(at: Vector2, value: String, pixels: int, tint := PAPER, width := -1) 
 
 func _draw() -> void:
 	var game := get_parent().get_parent()
-	var recovery = game.get("recovery")
-	if recovery and not recovery.attached and not recovery.delivered and recovery.target != "":
+	var recovery = game.recovery
+	if not recovery.attached and not recovery.delivered and recovery.target != "":
 		_brackets(recovery.hook_point())
 
 	var truck = game.truck
@@ -45,7 +45,7 @@ func _draw() -> void:
 	for i in 6:
 		draw_rect(Rect2(264 + 10 * i, y - 29, 7, 10), ORANGE if i < spin else Color("758971"))
 
-	if recovery and recovery.attached:
+	if recovery.attached:
 		_winch(recovery, y)
 	else:
 		_controls(y)
@@ -53,10 +53,8 @@ func _draw() -> void:
 	if get_tree().paused:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0, 0, 0, 0.38))
 		_prompt("Paused   ·   Start to resume" if pad else "Paused   ·   Esc to resume")
-	elif recovery:
+	else:
 		_prompt(_objective(recovery, game.finished))
-	elif game.finished:
-		_prompt("Trail complete   ·   Y to retry" if pad else "Trail complete   ·   R to retry")
 
 
 func _controls(y: float) -> void:
