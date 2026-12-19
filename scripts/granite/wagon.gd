@@ -13,10 +13,10 @@ var axles: Array[MeshInstance3D] = []
 var needles: Array[MeshInstance3D] = []
 var range_plate: Label3D
 var glazing: MeshInstance3D
-var rpm := 800.0
-var last_spin := 0.0
-var spin_time := 0.0
-var driven_speed := 0.0
+var engine_rpm := 760.0
+var mirrors := SubViewport.new()
+var rear := Camera3D.new()
+var refresh_in := 0.0
 
 
 func _ready() -> void:
@@ -24,15 +24,68 @@ func _ready() -> void:
 	_cabin()
 	_panel()
 	_running_gear()
+	_mirrors()
 	camera.name = "DriverCamera"
 	camera.near = 0.025
 	camera.fov = 68
 	camera.position = EYE
 	camera.rotation.x = LOOK
 	add_child(camera)
+	camera.make_current()
+
+
+func _mirrors() -> void:
+	mirrors.size = Vector2i(384, 192)
+	mirrors.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	mirrors.audio_listener_enable_3d = false
+	add_child(mirrors)
+	rear.fov = 49
+	rear.far = 65
+	rear.set_cull_mask_value(2, false)
+	mirrors.add_child(rear)
+	rear.make_current()
+	# The rear camera sees the driver's verge on the right of its image.
+	_mirror(Vector3(0, 1.161, -0.300), Vector2(0.228, 0.060), Vector2(0.50, 0.47), 0.76)
+	_mirror(Vector3(-0.923 * 1.22, 0.699, -0.536), Vector2(0.134, 0.189), Vector2(0.80, 0.56), 0.30)
+
+
+func _mirror(at: Vector3, size: Vector2, center: Vector2, width: float) -> void:
+	var height := width * mirrors.size.aspect() / size.aspect()
+	var silver := StandardMaterial3D.new()
+	silver.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	silver.albedo_texture = mirrors.get_texture()
+	silver.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	silver.texture_repeat = false
+	silver.uv1_scale = Vector3(-width, height, 1)
+	silver.uv1_offset = Vector3(center.x + width / 2, center.y - height / 2, 0)
+	var face := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = size
+	quad.material = silver
+	face.mesh = quad
+	face.position = at
+	face.layers = 2
+	face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(face)
+
+
+func _update_mirrors(delta: float, in_cab: bool) -> void:
+	if not in_cab:
+		mirrors.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		refresh_in = 0
+		return
+	refresh_in -= delta
+	if refresh_in > 0 and delta > 0:
+		return
+	# Past the spare, tipped down to include the ground just behind the truck.
+	rear.global_transform = global_transform * Transform3D(
+		Basis.from_euler(Vector3(-0.17, PI, 0)), Vector3(0, 0.88, 2.62))
+	mirrors.render_target_update_mode = SubViewport.UPDATE_ONCE
+	refresh_in = 1.0 / 20.0
 
 
 func update_vehicle(truck, delta: float, in_cab: bool) -> void:
+	_update_mirrors(delta, in_cab)
 	glazing.visible = not in_cab
 	for i in 4:
 		wheels[i].position = truck.wheel_centers[i]
@@ -44,21 +97,9 @@ func update_vehicle(truck, delta: float, in_cab: bool) -> void:
 		axles[i].rotation.z = atan2(right.y - left.y, right.x - left.x)
 	steering.rotation.z = truck.steer_angle * 4.4
 	range_plate.text = truck.range_name
-	var spin: float = (truck.wheel_angles[2] + truck.wheel_angles[3]) * 0.5
 	var road: float = absf(truck.speed_mps)
-	# Accumulate across render frames so a frame between physics ticks
-	# doesn't register as a sudden engine lift.
-	spin_time += delta
-	if spin_time >= 0.08 or spin == 0.0:
-		driven_speed = absf(spin - last_spin) * truck.RADIUS / maxf(spin_time, 0.001)
-		if spin == 0.0:
-			driven_speed = 0.0
-		last_spin = spin
-		spin_time = 0.0
-	var target := 780.0 + maxf(road, driven_speed) * (790 if truck.range_name == "4L" else 355)
-	rpm = lerpf(rpm, minf(target, 5200) if truck.fuel > 0 else 0.0, 1 - exp(-5 * delta))
 	needles[0].rotation.z = _angle(road * 2.23694 / 40)
-	needles[1].rotation.z = _angle(rpm / 6000)
+	needles[1].rotation.z = _angle(engine_rpm / 6000)
 	needles[2].rotation.z = _angle(truck.fuel / 100.0)
 	# Follow grades, taking just the edge off short chassis rotations.
 	var up := global_basis.inverse() * Vector3.UP
@@ -120,17 +161,19 @@ func _panel() -> void:
 	add_child(panel)
 	box(Vector3(0, 0, -0.046), Vector3(0.55, 0.224, 0.093), TRIM, 0.022)
 	box(Vector3(0, 0.111, -0.035), Vector3(0.565, 0.026, 0.187), VINYL, 0.008)
-	box(Vector3(0, 0.099, 0.051), Vector3(0.537, 0.003, 0.006), THREAD)
+	box(Vector3(0, 0.101, 0.058), Vector3(0.55, 0.005, 0.005), BLACK, 0.001)
+	for i in 54:
+		box(Vector3((i - 26.5) * 0.01, 0.11, 0.059), Vector3(0.006, 0.002, 0.002), THREAD)
 	for x in [-0.254, 0.254]:
 		for y in [-0.084, 0.084]:
 			cylinder(Vector3(x, y, 0.004), 0.005, 0.004, STEEL, FACE, 6)
 	flush(panel, "Cluster")
 	_dial(panel, -0.098, 0.091, "MPH", 8, 5)
 	_dial(panel, 0.098, 0.091, "RPM", 6, 1)
-	_dial(panel, 0.337, 0.049, "FUEL", 2, 1)
-	box(Vector3(0.337, 0, -0.053), Vector3(0.128, 0.139, 0.103), TRIM, 0.015)
-	box(Vector3(0, 0.074, 0.012), Vector3(0.069, 0.037, 0.013), BLACK, 0.004)
-	range_plate = _legend(panel, Vector3(0, 0.074, 0.021), "4L", 0.027)
+	_dial(panel, 0.349, 0.049, "FUEL", 2, 1)
+	box(Vector3(0.349, 0, -0.053), Vector3(0.128, 0.139, 0.103), TRIM, 0.015)
+	box(Vector3(0, 0.062, 0.012), Vector3(0.069, 0.037, 0.013), BLACK, 0.004)
+	range_plate = _legend(panel, Vector3(0, 0.062, 0.021), "4L", 0.027)
 	range_plate.modulate = Color("ffb453")
 	flush(panel, "Range")
 	_wheel()
@@ -138,7 +181,7 @@ func _panel() -> void:
 
 func _wheel() -> void:
 	var column := Node3D.new()
-	column.position = Vector3(DRIVER, 0.485, -0.255)
+	column.position = Vector3(DRIVER, 0.514, -0.23)
 	column.rotation.x = -0.42
 	add_child(column)
 	cylinder(Vector3(0, 0, -0.114), 0.04, 0.217, TRIM)
@@ -146,15 +189,15 @@ func _wheel() -> void:
 		cylinder(Vector3(side * 0.116, 0, -0.087), 0.008, 0.16, STEEL, SIDE)
 		cylinder(Vector3(side * 0.209, 0, -0.087), 0.018, 0.075, TRIM, SIDE)
 	flush(column, "Column")
-	ring(Vector3.ZERO, 0.195, 0.019, "392e26", FACE, 96)
-	ring(Vector3(0, 0, 0.012), 0.181, 0.002, "725841", FACE, 96)
+	ring(Vector3.ZERO, 0.215, 0.020, "604431", FACE, 96)
+	ring(Vector3(0, 0, 0.012), 0.199, 0.0025, "32261f", FACE, 96)
 	for i in 144:
 		var a: float = TAU * i / 144
-		box(Vector3(0, 0.184, 0.016).rotated(Vector3.BACK, a),
-			Vector3(0.0046, 0.0013, 0.0012), THREAD, 0, Vector3(0, 0, a + 0.27))
+		box(Vector3(0, 0.202, 0.0155).rotated(Vector3.BACK, a),
+			Vector3(0.006, 0.0018, 0.0016), THREAD, 0, Vector3(0, 0, a + 0.27))
 	for a in [PI / 2 + 0.13, -PI / 2 - 0.13, PI]:
 		var spoke := Vector3.UP.rotated(Vector3.BACK, a)
-		box(spoke * 0.117, Vector3(0.045, 0.157, 0.016), STEEL, 0.005, Vector3(0, 0, a))
+		box(spoke * 0.126, Vector3(0.045, 0.176, 0.016), STEEL, 0.005, Vector3(0, 0, a))
 		for j in 3:
 			cylinder(spoke * (0.086 + j * 0.03) + Vector3.BACK * 0.009, 0.011 - j * 0.001, 0.003, BLACK)
 	cylinder(Vector3.ZERO, 0.069, 0.055, TRIM)
@@ -167,7 +210,9 @@ func _cabin() -> void:
 	# Padded crash rail, painted fascia, glove box and radio.
 	box(Vector3(0, 0.313, -0.746), Vector3(1.83, 0.398, 0.358), PAINT, 0.038)
 	box(Vector3(0, 0.49, -0.751), Vector3(1.83, 0.079, 0.414), VINYL, 0.022)
-	box(Vector3(0, 0.478, -0.54), Vector3(1.8, 0.005, 0.006), THREAD)
+	box(Vector3(0, 0.456, -0.545), Vector3(1.8, 0.007, 0.007), BLACK, 0.002)
+	for i in 180:
+		box(Vector3((i - 89.5) * 0.01, 0.501, -0.543), Vector3(0.006, 0.002, 0.002), THREAD)
 	box(Vector3(0.555, 0.325, -0.48), Vector3(0.56, 0.211, 0.022), TRIM, 0.005)
 	box(Vector3(0.555, 0.325, -0.465), Vector3(0.55, 0.2, 0.018), VINYL, 0.005)
 	box(Vector3(0.555, 0.39, -0.444), Vector3(0.102, 0.023, 0.024), STEEL, 0.006)
@@ -200,7 +245,7 @@ func _cabin() -> void:
 		box(Vector3(pivot + 0.052, 0.558, -0.84), Vector3(0.612, 0.015, 0.019), BLACK, 0.004, Vector3(0, 0, 0.035))
 	box(Vector3(0, 1.227, -0.346), Vector3(0.028, 0.132, 0.034), TRIM)
 	box(Vector3(0, 1.161, -0.328), Vector3(0.255, 0.083, 0.04), TRIM, 0.012)
-	box(Vector3(0, 1.161, -0.305), Vector3(0.233, 0.065, 0.009), "788683", 0.003)
+	box(Vector3(0, 1.161, -0.305), Vector3(0.233, 0.065, 0.009), STEEL, 0.003)
 	flush(self, "Cabin")
 
 
@@ -231,7 +276,7 @@ func _body() -> void:
 		box(Vector3(x * 1.107, -0.411, 0), Vector3(0.176, 0.063, 1.682), TRIM, 0.018)
 		box(Vector3(x * 1.102, 0.606, -0.594), Vector3(0.243, 0.036, 0.048), TRIM, 0.011)
 		box(Vector3(x * 1.22, 0.699, -0.59), Vector3(0.16, 0.219, 0.084), TRIM, 0.025)
-		box(Vector3(x * 1.22, 0.699, -0.543), Vector3(0.14, 0.195, 0.012), "869793", 0.003)
+		box(Vector3(x * 1.22, 0.699, -0.543), Vector3(0.14, 0.195, 0.012), STEEL, 0.003)
 		for z in [-1.44, 1.44]:
 			for j in 13:
 				var a: float = (j - 6) * PI / 13
