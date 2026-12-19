@@ -6,8 +6,15 @@ Explore rural Florida by truck and winch stranded vehicles out of the swamp.
 
 **Single-player** · Godot 4.8 · GDScript · Desktop first · [MIT](LICENSE)
 
-> **M4 · Weekend events playtest**
-> Run from source. Start in Recovery or press V for [three timed events](#weekend-events) and local bests. There is no published build yet.
+## Download and play
+
+Choose your platform under **Assets** on the [v0.1.0 GitHub release](https://github.com/Kodade/mud-county/releases/tag/v0.1.0). Download `SHA256SUMS.txt` and compare your archive’s SHA-256 hash with the entry for its filename before unpacking.
+
+- **macOS universal** — Double-click the `.zip`, drag `Mud County.app` to Applications and open it.
+- **Windows x64** — Choose **Extract All** on the `.zip`. Keep the data files beside `Mud County.exe` and run it from the extracted folder.
+- **Linux x86_64** — Extract the `.tar.gz`, open a terminal in the folder containing the game and run `./Mud\ County.x86_64`.
+
+You start in untimed Recovery. Press V at Start for [three timed events](#weekend-events) and local bests.
 
 ## Choose a line
 
@@ -87,7 +94,7 @@ Detach the cable and let both trucks settle upright on the trail. Open the map a
 
 If loading fails, the current attempt stays intact. Before replacing an empty, corrupt or unsupported save, the game keeps a `job.json.bak.*` copy beside it. If backup fails, the save stops. To recover a compatible copy, close the game, preserve the current file and copy the backup to `job.json`.
 
-## Run the trail
+## Run from source
 
 Install the standard Godot 4.8 stable editor and put `godot` on PATH. From the repository root run
 
@@ -110,20 +117,15 @@ Face the pickup and wait for **Hook pickup**. The brackets mark the nearest vali
 
 If you see **Overload**, hold Z to ease the load. To pull your own truck free at the first bog, hook the marked post instead, reel in and detach before driving on. See the [playtest](docs/HANDOFF.md) for failure and retry checks.
 
-## Roadmap
+## Development
 
-- **M1** · One truck and one trail
-- **M2** · First recovery
-- **M3** · County routes
-- **M4** · Weekend events
-
-See the [build plan](docs/PLAN.md) for dependencies, the [issue tracker](https://github.com/Kodade/mud-county/issues) for active work and the [orchestrator handoff](docs/HANDOFF.md) to start development.
+See the [v0.1.0 changelog](CHANGELOG.md) for M0–M4, the [build plan](docs/PLAN.md) for dependencies and the [handoff](docs/HANDOFF.md) for playtests and open checks. Track active work in [GitHub issues](https://github.com/Kodade/mud-county/issues).
 
 ## Technical direction
 
 Use a rigid chassis with raycast suspension at four wheels. Separate suspension travel, surface grip and drivetrain forces. Build the map and guidance from the same route points as the course. Bound winch forces, release on reset and keep mission progress independent of the camera.
 
-Target macOS, Windows and Linux. A later web edition at `mudcounty.kodade.com` depends on measured browser performance. Keep saves and records on the player's device. No sign-in, multiplayer, telemetry or game server. Bundle runtime resources locally.
+Target macOS, Windows and Linux. Keep saves and records on the player's device. No sign-in, multiplayer, telemetry or game server. Bundle runtime resources locally.
 
 ## Contributing and license
 

@@ -4,7 +4,7 @@
 
 ## Resume development
 
-M1 merged in [#7](https://github.com/Kodade/mud-county/pull/7), M2 in [#8](https://github.com/Kodade/mud-county/pull/8) and M3 in [#9](https://github.com/Kodade/mud-county/pull/9) (`3cffc57`). Check the current branch, [open issues](https://github.com/Kodade/mud-county/issues) and [plan](PLAN.md). M4 is playable from source. Record the hands-on results and remaining gaps in the PR.
+The [v0.1.0 release scope](../CHANGELOG.md) covers M0–M4. M1 merged in [#7](https://github.com/Kodade/mud-county/pull/7), M2 in [#8](https://github.com/Kodade/mud-county/pull/8), M3 in [#9](https://github.com/Kodade/mud-county/pull/9) and M4 Weekend events in [#10](https://github.com/Kodade/mud-county/pull/10) (`59aaf18`). Check the current branch, [open issues](https://github.com/Kodade/mud-county/issues) and [plan](PLAN.md).
 
 Run `scripts/accept.sh` with standard Godot 4.8 stable before edits and after integration. To isolate winch physics and delivery rules, run
 
@@ -61,4 +61,4 @@ Use a test account on the computer for save checks. A successful save replaces t
 
 **M3 scripted captures** — Fixed-step runs with keyboard input and a simulated gamepad on an M2 MacBook Air at 1280 × 720 and 1920 × 1080 showed stock 2H completing Sand Loop through the 9.4 in ford to the flags, the winch under load and one delivery. On Mud Cut, the truck bogged in 2H and reached the flags in 4L.
 
-**Still open** — Drive both routes and all events by hand with a keyboard and a physical controller. Record the device, resolution, driving feel, sound cues and real-time frame pacing. Fixed-step captures cannot establish live performance. Packaging remains untested.
+**Still open** — Drive both routes and all events by hand with a keyboard and a physical controller. Record the device, resolution, driving feel, sound cues and real-time frame pacing. Fixed-step captures cannot establish live performance. Track [desktop archive](../README.md#download-and-play) checksum, extraction and launch results separately for each platform.
