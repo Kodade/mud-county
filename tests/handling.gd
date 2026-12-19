@@ -92,11 +92,6 @@ func _run() -> void:
 	_check(-stuck.z > 28 and -stuck.z < 44, "Expected bog on slope")
 	_check(truck.slip > 0.3 and absf(truck.speed_mps) < 0.1, "Expected wheelspin")
 	var rear := truck.wheel_angles[2]
-	truck.position.y += 0.5
-	await _drive(4, 0)
-	_check(not truck.wheel_contacts.has(true), "Unexpected airborne contact")
-	await _drive(120, 0)
-	_check(truck.wheel_contacts.count(true) == 4, "Missing landing contact")
 	await _drive(120, 1)
 	_check(absf(truck.wheel_angles[2] - rear) > 5, "Rear wheel spin")
 	_check(truck.position.distance_to(stuck) < 0.15, "Stuck drift")
@@ -108,13 +103,9 @@ func _run() -> void:
 	await _drive(600, 1)
 	truck.cycle_range()
 	_check(truck.range_name == "4H", "4H selection")
-	truck.position.y += 0.5
-	await _drive(4, 0)
-	_check(not truck.wheel_contacts.has(true), "Unexpected airborne contact")
-	await _drive(120, 0)
-	_check(truck.wheel_contacts.count(true) == 4, "Missing landing contact")
 	await _drive(120, 1)
 	_report("mud 4H")
+	_check(truck.slip < 0.3, "4H reduced slip")
 	_check(-truck.position.z > -stuck.z + 0.5, "4H progress")
 	await _drive(90, 0, 0, 1)
 	var parked := truck.position

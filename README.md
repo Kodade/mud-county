@@ -6,12 +6,12 @@ Explore rural Florida by truck and winch stranded vehicles out of the swamp.
 
 **Single-player** · Godot 4.8 · GDScript · Desktop first · [MIT](LICENSE)
 
-> **Development status — M0**
-> The starter scene and automated checks are ready. Gameplay below is the design for upcoming milestones. There is no published build yet.
+> **Development status — M1 playtest**
+> Drive the 65 m trail from source. Recovery jobs, winching and route choices are planned. There is no published build yet.
 
 An old pickup is sunk to its axles beyond a flooded trail. The short route crosses soft mud. The long route has firmer sand and a better angle for the winch. You have to get both trucks out.
 
-## How a session plays
+## Planned recovery loop
 
 1. Choose a recovery job and scout a route through pine flatwoods, orange groves and cypress swamp.
 2. Read the ruts and waterline. Switch from two-wheel drive to four-wheel drive or low range, lock the differentials and pick a line.
@@ -24,9 +24,18 @@ See the [design guide](DESIGN.md) for terrain cues, the [recovery map and driver
 
 Set the county in fictional rural Central Florida. Frame the truck against saw palmettos, sandy two-tracks, metal sheds and afternoon storms. Let mud depth show on the tires and make wheelspin audible before the truck bogs down.
 
-**Proposed controls** — Steer, throttle and brake with keyboard or controller. Cycle range, toggle lockers, choose a winch point and reel in or out. Include a safe recovery reset.
+| Action | Keyboard | Controller (Xbox labels) |
+| --- | --- | --- |
+| Forward / reverse | W / S | RT / LT |
+| Steer | A / D | Left stick |
+| Brake | Space | A |
+| Cycle 2H → 4H → 4L | F | X |
+| Reset to start in 2H | R | Y |
+| Pause / resume | Esc | Start |
 
-## Run the scaffold
+Losing focus pauses the drive. Resume explicitly after switching back.
+
+## Run the trail
 
 Install the standard Godot 4.8 stable editor and put `godot` on PATH. From the repository root run
 
@@ -37,11 +46,11 @@ godot --path .
 scripts/accept.sh
 ```
 
-`scripts/accept.sh` imports the project, runs a headless scene test and boots the main scene for a few frames. Test driving feel and packaging separately.
+`scripts/accept.sh` imports the project, runs slope and integrated driving tests and boots the main scene for a few frames. Test driving feel and packaging separately.
 
-## First playable build
+## Try the climb
 
-Drive a short sand-to-mud trail, see suspension travel and regain traction with low range. Stop, reverse and reset at a safe point.
+Hold W straight down the ruts until the rear tires spin and speed falls to zero. Keep the throttle down. Tap F once to creep in 4H, then again for 4L. Pass the checkered flags, brake and reverse. [Repeatable checks](docs/HANDOFF.md) cover reset and camera clearance.
 
 ## Roadmap
 

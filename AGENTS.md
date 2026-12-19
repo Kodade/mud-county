@@ -1,6 +1,6 @@
 # Mud County
 
-Explore rural Florida by truck and winch stranded vehicles out of the swamp. M0 is the runnable scaffold. Start with [the handoff](docs/HANDOFF.md) and verify the [milestone plan](docs/PLAN.md) against current issues and source.
+Explore rural Florida by truck and winch stranded vehicles out of the swamp. M1 is playable from source and awaiting hands-on validation. Start with [the handoff](docs/HANDOFF.md) and verify the [milestone plan](docs/PLAN.md) against current issues and source.
 
 ## Local workflow
 
@@ -13,7 +13,7 @@ godot --path .
 scripts/accept.sh
 ```
 
-`scripts/accept.sh` imports the project, runs a headless scene test and boots the main scene for a few frames. Test driving feel and packaging separately.
+`scripts/accept.sh` imports the project, runs headless handling and integrated driving tests and boots the main scene for a few frames. Test driving feel and packaging separately.
 
 ## Architecture
 

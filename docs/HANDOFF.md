@@ -1,19 +1,16 @@
-# Mud County · orchestrator handoff
+# Mud County · M1 playtest
 
-Open this repository as its own project in T3 Code. Select Astra 6.3 in a fresh thread and paste the prompt below.
+[Issue #1](https://github.com/Kodade/mud-county/issues/1) · [Controls](../README.md#feel-and-controls) · [Plan](PLAN.md) · [Design](../DESIGN.md)
 
-```text
-Orchestrate Mud County in Kodade/mud-county. Work only in this checkout.
-Read AGENTS.md, README.md, DESIGN.md, docs/PLAN.md and the current GitHub issues.
-Use the approved truck and terrain references in DESIGN.md. Start with M1 handling and range feedback. The map and winch illustrations show later milestones.
-Verify the branch and run scripts/accept.sh before editing. Use the standard Godot 4.8 editor.
-Start with the first unfinished milestone. At handoff it is M1, One truck and one trail.
+Run `scripts/accept.sh` with standard Godot 4.8 stable. It imports the project, compares the same 10% slope with sand and mud tags, drives the main scene using input events and boots the game. Run `godot --path .` for the hands-on pass.
 
-Drive a short sand-to-mud trail, see suspension travel and regain traction with low range. Stop, reverse and reset at a safe point.
+1. Hold W without steering. Watch the tires move under the fenders. The truck should bog around 31 m, with rear wheelspin, rising engine pitch and orange slip segments. Press R while stuck. Check for a stationary 2H restart with the camera behind the truck after releasing throttle.
+2. Repeat. Keep W held and tap F for 4H, then F for 4L after a second. Check the range label, listen for mud slap changing back to sand hiss and cross the flags at 65 m. Brake with Space, then reverse with S.
+3. Reset and steer toward each bank. Check the cab stays visible, the horizon stays level and the camera clears foliage. Switch apps and return. Verify the truck remains paused until Esc. Check manual pause too.
+4. Repeat with a controller. Record device, resolution, frame pacing, steering feel and any problems.
 
-Repeat the same slope in sand and mud, compare progress in two drive modes and reset while stuck. Check for unstable forces, floating wheels and a stranded camera.
+## Evidence and open checks
 
-Own integration and final verification. Keep independent worker changes in separate worktrees if delegating. Extend automated checks and play the result. Document controls, repeatable test steps, evidence and any unverified behavior. Review the full diff and include the test plan in the milestone PR. Follow the owner's merge workflow. Leave releases and deployments for explicit approval.
-```
+On an M2 MacBook Air, scripted Godot 4.8 runs at 1280 × 720 and 1920 × 1080 showed the truck bogging in 2H and passing the flags in 4L. The headless test also injects controller X, right trigger and left stick events. Fixed-step captures do not measure live frame pacing. Hands-on driving, listening, physical controller testing and packaging remain open.
 
-[Open issues](https://github.com/Kodade/mud-county/issues) · [Build plan](PLAN.md) · [Acceptance script](../scripts/accept.sh)
+Keep M1 focused on handling. Leave winching and the map for later milestones.
