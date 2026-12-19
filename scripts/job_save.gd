@@ -3,6 +3,10 @@ extends RefCounted
 const Truck := preload("res://scripts/truck.gd")
 const VERSION := 1
 const MAX_BYTES := 8192
+# Match Truck's main collision box and the inside faces of Course._limits().
+const CHASSIS := AABB(Vector3(-0.93, -0.4, -2.24), Vector3(1.86, 0.8, 4.48))
+const WALL_OFFSET := 0.05
+const CONTACT_SLOP := 0.005
 var _path: String
 
 
@@ -109,6 +113,11 @@ func _valid_pose(a, course) -> bool:
 	var p := t.origin
 	if not p.is_finite() or t.basis.y.y <= 0.8 or not course.contains_position(p.x, p.z):
 		return false
+	var bounds := t * CHASSIS
+	var margin := WALL_OFFSET + CONTACT_SLOP
+	if (bounds.position.x < course.WEST - margin or bounds.end.x > course.EDGE + margin
+			or bounds.position.z < course.END_Z - margin or bounds.end.z > course.START_Z + margin):
+		return false
 	if not absf(p.y - course.height_at(p.x, p.z) - Truck.REST_HEIGHT) < 0.4:
 		return false
 	# Reject airborne or buried axles even when the chassis centre looks plausible.
@@ -159,8 +168,16 @@ func _read() -> Dictionary:
 	var file := FileAccess.open(_path, FileAccess.READ)
 	if not file or file.get_length() > MAX_BYTES:
 		return {}
+	var length := file.get_length()
+	var bytes := file.get_buffer(length)
+	if bytes.size() != length or bytes.has(0):
+		return {}
+	# Version 1 has only ASCII keys and values. Reject lossy text before parsing.
+	var content := bytes.get_string_from_ascii()
+	if content.to_utf8_buffer() != bytes:
+		return {}
 	var json := JSON.new()
-	if json.parse(file.get_as_text()) != OK or not json.data is Dictionary:
+	if json.parse(content) != OK or not json.data is Dictionary:
 		return {}
 	return json.data
 
