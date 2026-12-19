@@ -75,6 +75,7 @@ func _drive_events() -> void:
 	_press(JOY_BUTTON_A)
 	_check(event.mode == 1 and truck.mud_tires and event.cargo and game.event_props.bed.is_visible_in_tree()
 		and not job.visible and not paused, "Controller delivery start")
+	await _airborne_unload()
 	await _finish(1)
 	_check(not event.cargo and not game.event_props.bed.visible
 		and game.event_props.landed.is_visible_in_tree(), "Unload pump")
@@ -92,18 +93,49 @@ func _drive_events() -> void:
 	_check(game.records.best(2) == 0, "Failed climb recorded")
 	_press(JOY_BUTTON_Y)
 	_check(event.mode == 2 and truck.position.length() < 1, "Retry climb")
+	await _airborne_crossing(-game.get_node("Course").FINISH)
 	await _finish(2)
 	_press(JOY_BUTTON_BACK)
 	_press(JOY_BUTTON_DPAD_RIGHT)
 	_press(JOY_BUTTON_A)
 	_check(event.mode == 3 and game.event_props.bog.visible and truck.position.z == -26, "Bog start")
 	await _bog_failures()
+	await _airborne_crossing(event.BOG_END_Z)
 	await _finish(3)
 	_tap(KEY_M)
 	_tap(KEY_D)
 	_tap(KEY_ENTER)
 	_check(event.mode == 0 and job.visible and game.sand_route and not truck.mud_tires, "Return to Recovery")
 	_released()
+
+
+func _airborne_crossing(finish_z: float) -> void:
+	var z := finish_z + 0.05
+	truck.position = Vector3(0, game.get_node("Course").height_at(0, z) + 0.95, z)
+	await _advance(30)
+	_check(truck.position.z > finish_z and truck.wheel_contacts.count(true) >= 3, "Grounded approach")
+	truck.position.y += 0.14
+	truck.linear_velocity = Vector3(0, 5, -5)
+	await _advance(1)
+	_check(truck.wheel_contacts.count(true) >= 3, "Lost contact before crossing")
+	await _advance(1)
+	_check(truck.position.z <= finish_z and truck.wheel_contacts.count(true) == 0
+		and event.state == "failed" and event.reason == "Finish upright on wheels", "Airborne crossing")
+	await _advance(60)
+	_check(truck.wheel_contacts.count(true) >= 3 and event.state == "failed"
+		and game.records.best(event.mode) == 0, "Landing awarded a finish")
+	_tap(KEY_R)
+
+
+func _airborne_unload() -> void:
+	truck.position = Vector3(0, game.get_node("Course").height_at(0, -60) + 0.95, -60)
+	await _advance(30)
+	_check(event.progress > 0.9 and truck.wheel_contacts.count(true) >= 3, "Grounded unload")
+	truck.position.y += 0.5
+	await _advance(1)
+	_check(truck.wheel_contacts.count(true) == 0 and event.progress == 0.9
+		and event.cargo, "Airborne unload did not reset")
+	_tap(KEY_R)
 
 
 func _finish(mode: int) -> void:
