@@ -37,7 +37,9 @@ func _run() -> void:
 		_probe(path[i - 1].lerp(path[i], 0.37))
 	_check(length > 77 and path[30].x < -18, "Missing west detour")
 	camera.follow(truck, course, job, 0)
-	var wet := false
+	var entered := false
+	var submerged := false
+	var exited := false
 	var next := 1
 	var error := 0.0
 	for tick in 1800:
@@ -46,7 +48,14 @@ func _run() -> void:
 			next += 1
 		var nearest := path[next - 1]
 		error = maxf(error, Vector2(p.x - nearest.x, p.z - nearest.z).length())
-		wet = wet or course.water_depth_at(p.x, p.z) > 0.2
+		var depth := truck.water_depth
+		if depth > 0.01 and depth < course.DEPTH - 0.01 and not submerged:
+			entered = true
+		if absf(depth - course.DEPTH) < 0.001:
+			submerged = true
+		if submerged and p.z < course.FORD_END - 2 and truck.wheel_contacts.count(true) == 4:
+			_check(depth == 0, "Water depth persisted on dry sand")
+			exited = true
 		camera.follow(truck, course, job, 1.0 / 60)
 		_check(camera.position.distance_to(p) < 10 and camera.is_position_in_frustum(p), "Camera lost truck")
 		if p.z <= -course.FINISH:
@@ -58,7 +67,8 @@ func _run() -> void:
 		truck.set_controls(clampf(5.0 - truck.speed_mps, 0, 1), steer, 0)
 		await physics_frame
 	print("Sand Loop %.1f m, max deviation %.2f m, finish " % [length, error], truck.position)
-	_check(wet and error < 2.5 and truck.range_name == "2H", "Missed crossing or left sand route")
+	_check(entered and submerged and exited, "Expected partial entry, full ford depth and dry exit")
+	_check(error < 2.5 and truck.range_name == "2H", "Missed crossing or left sand route")
 	_check(truck.position.z <= -course.FINISH and absf(truck.position.x) < 2, "Missed flags")
 	job.toggle_hook()
 	_check(job.target == "Pickup", "Pickup unavailable from loop")

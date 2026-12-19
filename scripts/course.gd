@@ -134,6 +134,7 @@ func _patch(from_z: int, to_z: int, surface: String, west := -EDGE, east := EDGE
 	if surface == "water":
 		road.name = "Ford"
 		road.set_meta("water_depth", DEPTH)
+		road.set_meta("water_level", 0.0)
 	elif west == WEST or east == -EDGE:
 		road.name = "Loop%d" % abs(from_z)
 	elif mud:
