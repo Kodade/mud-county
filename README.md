@@ -6,8 +6,8 @@ Explore rural Florida by truck and winch stranded vehicles out of the swamp.
 
 **Single-player** · Godot 4.8 · GDScript · Desktop first · [MIT](LICENSE)
 
-> **M3 · County routes playtest**
-> Run from source. Drive straight into the mud or take the west loop through the ford. Both routes lead to the same stranded pickup. There is no published build yet.
+> **M4 · Weekend events playtest**
+> Run from source. Start in Recovery or press V for [three timed events](#weekend-events) and local bests. There is no published build yet.
 
 ## Choose a line
 
@@ -32,11 +32,12 @@ See the [design guide](DESIGN.md) for terrain cues, the [recovery map and driver
 | Cycle 2H → 4H → 4L | F | X |
 | Toggle rear locker | L | D-pad left |
 | Toggle front locker in 4H or 4L | H | D-pad right |
-| Open county map | M | View (Back) |
+| Open Weekend events | V | D-pad up |
+| Open county map in Recovery / event board during a run | M | View (Back) |
 | Attach / detach | E | B |
 | Hold to reel in | Q | RB |
 | Hold to pay out | Z | LB |
-| Reset both trucks and restart in 2H | R | Y |
+| Reset Recovery or retry the event in 2H | R | Y |
 | Pause / resume | Esc | Start |
 
 Losing focus pauses the drive. Resume explicitly after switching back.
@@ -51,11 +52,34 @@ Losing focus pauses the drive. Resume explicitly after switching back.
 | Resume saved job | J | B |
 | Close map | M / Esc | View / Start |
 
+### While the Weekend board is open
+
+| Action | Keyboard | Controller (Xbox labels) |
+| --- | --- | --- |
+| Select activity | A / D | D-pad left / right |
+| Change tires for the next run | T | Y |
+| Start selection | Enter | A |
+| Close and resume | V / Esc | D-pad up / Start |
+
+## Weekend events
+
+Stop upright at Start in a fresh Recovery with the cable off. Press V, choose an event and press Enter. If locked, close the board and reset with R first. Save any unfinished job before resetting.
+
+Tap F twice for 4L before moving. Throttle or movement starts the clock. Opening the board pauses it. Timed runs have no map, winch or checkpoints. Stay upright with at least three wheels on the ground to unload or finish. On the hill and in the bog, you get only one chance to cross the finish each run.
+
+- **Equipment delivery** — Take either trail. Brake inside the white landing by **UNLOAD**, just before the flags. Hold still for one full second until the pump leaves the bed. If you overshoot, back in and stop again.
+- **Hill climb** — Drive straight up Mud Cut to the flags. Leaving the marked lane ends the run, even if you steer back in.
+- **Mud bog** — Start in the ruts and cross the 72 ft (22 m) lane within 20 seconds. Leaving the lane, selecting reverse or rolling back past the start ends the run.
+
+Press R to retry from staging. To switch events or return to Start with your Recovery setup, open the board and confirm your selection. Choosing Recovery while already on the job keeps your progress.
+
+The board shows the fastest finish for each event across tire choices. Only a faster finish replaces a best in `user://weekend.json`. An unreadable or unsupported record file stays in place and blocks new records. The game reports the error and leaves your Recovery checkpoint alone.
+
 ## Traction and repairs
 
 Lock an axle when one wheel spins and the other still has grip. Unlock before tight turns, especially at the front. Returning to 2H disengages the front locker.
 
-Wheelspin burns extra fuel. An empty tank cuts drive power. Hard impacts increase damage and reduce power. Watch both percentages on the driver display. Reset restarts the job in 2H with both axles unlocked, full fuel and no damage. Your tires stay fitted.
+Wheelspin burns extra fuel. An empty tank cuts drive power. Hard impacts increase damage and reduce power. Watch both percentages on the driver display. In Recovery, reset restarts the job in 2H with both axles unlocked, full fuel and no damage. Your tires stay fitted.
 
 ## Save and resume
 
