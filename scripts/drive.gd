@@ -44,15 +44,22 @@ func _ready() -> void:
 	add_child(event_props)
 	event_props.setup(truck, $Course)
 	event_props.show_event(0, false)
+	get_tree().root.focus_exited.connect(_pause_on_focus_loss)
 	_present(0)
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
-		weekend_open = false
-		map_open = false
-		get_tree().paused = true
-		display.queue_redraw()
+		_pause_on_focus_loss()
+
+
+func _pause_on_focus_loss() -> void:
+	if get_tree().paused and not weekend_open and not map_open:
+		return
+	weekend_open = false
+	map_open = false
+	get_tree().paused = true
+	display.queue_redraw()
 
 
 func can_change_tires() -> bool:

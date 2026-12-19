@@ -232,13 +232,27 @@ func _bog_failures() -> void:
 		and truck.range_name == "2H" and event.elapsed == elapsed and truck.transform == pose, "Paused board")
 	_press(JOY_BUTTON_BACK)
 	_check(not paused and not game.weekend_open, "View closes board")
+	root.focus_exited.emit()
+	_key(KEY_W, false)
+	root.focus_entered.emit()
+	await _advance(10)
+	_check(paused and event.elapsed == elapsed and elapsed > 0 and truck.transform == pose,
+		"Window focus loss must pause until explicit resume")
+	_tap(KEY_ESCAPE)
+	await _advance(3)
+	_check(not paused and event.elapsed > elapsed and game.throttle == 0, "Resume without stuck throttle")
+	pose = truck.transform
+	elapsed = event.elapsed
 	_tap(KEY_V)
 	game.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	root.focus_exited.emit()
 	game.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	await _advance(10)
 	_check(paused and not game.weekend_open and event.elapsed == elapsed and elapsed > 0
-		and truck.transform == pose, "Focus loss")
+		and truck.transform == pose, "Application and window focus loss close board and stay paused")
 	_tap(KEY_ESCAPE)
+	_check(not paused, "One resume after duplicate focus loss")
+	_key(KEY_W)
 	_tap(KEY_E)
 	_key(KEY_Q)
 	await _advance(1150)
