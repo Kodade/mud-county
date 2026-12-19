@@ -16,7 +16,9 @@ Use separate worktrees for independent workers. Review the full branch diff. Inc
 
 ## Sign a Windows release (maintainers)
 
-Run **Sign Windows release** from `main` in Actions, or `gh workflow run sign-windows.yml --ref main -f tag=vX.Y.Z -f unsigned_sha256=<hash>`. Take the hash of `Mud-County-vX.Y.Z-Windows-x64.zip` from the release's `SHA256SUMS.txt`. The workflow checks that hash before extracting, signs only `Windows/Mud County.exe` with the Kodade Azure Artifact Signing profile, requires a valid timestamped Authenticode signature and re-zips the same `Windows/` files. It uploads the signed ZIP as a run artifact and prints its SHA-256 in the run summary. It never edits the release; replacing the asset and updating `SHA256SUMS.txt` is a separate, approved step.
+Run **Sign Windows release** from `main` in Actions. Supply the release tag and the SHA-256 of the original Windows ZIP. Compare the hash in `SHA256SUMS.txt` with the local build before dispatching.
+
+The workflow checks the ZIP hash, signs only `Windows/Mud County.exe` with Azure Artifact Signing and verifies its Authenticode signature and timestamp after repackaging. Download the signed ZIP from the run and compare its SHA-256 with the run summary. With release approval, replace the Windows ZIP, update `SHA256SUMS.txt` and the release notes, then verify fresh downloads. The workflow itself has read-only access to the release.
 
 ## M4 Weekend events playtest
 
