@@ -1,10 +1,10 @@
 # Mud County · orchestrator handoff
 
-[County routes #3](https://github.com/Kodade/mud-county/issues/3) · [Controls](../README.md#feel-and-controls) · [Plan](PLAN.md) · [Design](../DESIGN.md)
+[Weekend events #4](https://github.com/Kodade/mud-county/issues/4) · [Controls](../README.md#feel-and-controls) · [Plan](PLAN.md) · [Design](../DESIGN.md)
 
 ## Resume development
 
-M1 merged in [#7](https://github.com/Kodade/mud-county/pull/7) and M2 in [#8](https://github.com/Kodade/mud-county/pull/8). Check the current branch, [open issues](https://github.com/Kodade/mud-county/issues) and [plan](PLAN.md). M3 is integrated at `9f87532`. Run the hands-on checks below and record the results. Weekend events remain separate.
+M1 merged in [#7](https://github.com/Kodade/mud-county/pull/7), M2 in [#8](https://github.com/Kodade/mud-county/pull/8) and M3 in [#9](https://github.com/Kodade/mud-county/pull/9) (`3cffc57`). Check the current branch, [open issues](https://github.com/Kodade/mud-county/issues) and [plan](PLAN.md). M4 is playable from source. Record the hands-on results and remaining gaps in the PR.
 
 Run `scripts/accept.sh` with standard Godot 4.8 stable before edits and after integration. To isolate winch physics and delivery rules, run
 
@@ -13,6 +13,16 @@ godot --headless --path . --fixed-fps 60 --script res://tests/recovery.gd
 ```
 
 Use separate worktrees for independent workers. Review the full branch diff. Include the test plan, manual results and gaps in the PR. Leave releases and deployments for explicit approval.
+
+## M4 Weekend events playtest
+
+Run a native desktop smoke test from source with `godot --path .` in a disposable profile. Repeat at 1280 × 720 and 1920 × 1080 with keyboard and physical controller. Follow the [driver guide](../README.md#weekend-events).
+
+1. Try starting an event mid-recovery. Check the lock message and confirm choosing Recovery preserves the job. Save a stopped, detached job, reset and note your Recovery setup. Press V, select an event, change tires and start. Repeat with D-pad up, left/right, Y and A.
+2. Wait in 4L. Expect zero time until you move. Press M or View mid-run and check the board freezes the clock. Close without restarting. Switch apps and verify explicit resume. Check the timer, prompts and chase view near signs, banks and the loaded bed.
+3. Deliver by each route. Interrupt the stop on the landing, then hold still for a full second. Check the pump appears beside the landing once. Retry with R or Y and verify fresh cargo and a clear timer.
+4. Leave the hill lane and steer back. Expect a failed run. Retry straight in 4L. In the bog, try reverse, a lane exit and a timeout on separate runs. Then finish in 4L. Check each result stays fixed until retry and failures never earn a best.
+5. Repeat a slower run, then improve it. Return to Recovery and verify the pickup, map, setup and winch. Relaunch and compare all three bests. Load the original checkpoint and compare it with the saved job.
 
 ## M1 playtest
 
@@ -43,8 +53,10 @@ Use a test account on the computer for save checks. A successful save replaces t
 
 ## Evidence and open checks
 
-**Headless acceptance** — The full `scripts/accept.sh` suite passed on `9f87532` with Godot 4.8 stable, including M1 and M2 regressions, map controls and save recovery. Over 610 physics ticks in 2H, the stock truck advanced 31.23 m versus 37.85 m with mud tires and the rear locker engaged. One Godot process saved a 4.49 m partial pull in a temporary slot. A second resumed the job and recorded one delivery.
+**M4 headless checks** — On `f6a6a5d`, Godot 4.8 stable passed `scripts/accept.sh` and the separately run `tests/weekend.gd` and `tests/event_records.gd`. At 60 fixed ticks per second, stock 4L completed delivery in 18.52 s, hill climb in 18.37 s and mud bog in 8.20 s. Record tests used a temporary file.
 
-**Scripted captures** — Fixed-step runs with keyboard input and a simulated gamepad on an M2 MacBook Air at 1280 × 720 and 1920 × 1080 showed stock 2H completing Sand Loop through the 9.4 in ford to the flags, the winch under load and one delivery. On Mud Cut, the truck bogged in 2H and reached the flags in 4L.
+**M3 headless acceptance** — The full `scripts/accept.sh` suite passed on `9f87532` with Godot 4.8 stable, including M1 and M2 regressions, map controls and save recovery. Over 610 physics ticks in 2H, the stock truck advanced 31.23 m versus 37.85 m with mud tires and the rear locker engaged. One Godot process saved a 4.49 m partial pull in a temporary slot. A second resumed the job and recorded one delivery.
 
-**Still open** — Drive both routes with a keyboard and a physical controller. Record the device, resolution, driving feel, sound cues and real-time frame pacing. Fixed-step captures cannot establish live performance. Packaging remains untested.
+**M3 scripted captures** — Fixed-step runs with keyboard input and a simulated gamepad on an M2 MacBook Air at 1280 × 720 and 1920 × 1080 showed stock 2H completing Sand Loop through the 9.4 in ford to the flags, the winch under load and one delivery. On Mud Cut, the truck bogged in 2H and reached the flags in 4L.
+
+**Still open** — Complete the M4 native smoke and camera checks. Drive both routes and all events with a keyboard and a physical controller. Record the device, resolution, driving feel, sound cues and real-time frame pacing. Fixed-step captures cannot establish live performance. Packaging remains untested.

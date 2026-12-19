@@ -6,7 +6,7 @@
 
 Take the 65 m Mud Cut through soft ruts or follow the 79.2 m Sand Loop through a 0.24 m ford. Both join at the flags. Compare traction, steering and fuel left at the same recovery point.
 
-[M1](https://github.com/Kodade/mud-county/pull/7) established the single trail. [M2](https://github.com/Kodade/mud-county/pull/8) added extraction and delivery. [M3](https://github.com/Kodade/mud-county/issues/3) adds route guidance, truck setup and local checkpoints. [Weekend events](#delivery-order) remain planned.
+[M1](https://github.com/Kodade/mud-county/pull/7) established the single trail. [M2](https://github.com/Kodade/mud-county/pull/8) added extraction and delivery. [M3](https://github.com/Kodade/mud-county/pull/9) added route guidance, truck setup and local checkpoints. [M4 Weekend events](https://github.com/Kodade/mud-county/issues/4) are playable from source. See the [playtest](HANDOFF.md#m4-weekend-events-playtest) for outstanding checks.
 
 ## Delivery order
 
@@ -39,5 +39,7 @@ Run `scripts/accept.sh` in CI and locally. M0 checks project integrity. M1 adds 
 **M2 regression cases** — Pull from a fixed anchor, pay out, pause, detach under load and retry. Verify reset clears both trucks’ cable forces. Require at least 1 m of pickup travel under tension toward the landing and an upright, grounded pickup in the marked zone. Count delivery once per attempt, even after re-entry. Check keyboard and controller feedback using the [playtest](HANDOFF.md#m2-recovery-playtest).
 
 **M3 regression cases** — Follow both routes to the pickup. Compare stock and mud tires, axle locks on uneven grip, water drag, fuel under slip and power after impact. Check paused map controls separately from driving inputs. Resume a stopped job after relaunch and verify invalid saves leave the live job intact. See the [county routes playtest](HANDOFF.md#m3-county-routes-playtest).
+
+**M4 regression cases** — Check idle staging, movement start, paused time, interrupted unloading, lane exits, airborne finishes, reversing and the 20 s bog boundary. Retry after success and failure. Confirm one result per run, faster times only, persistence after relaunch and preservation of invalid records. Verify event controls leave Recovery equipment and checkpoints intact.
 
 Target macOS, Windows and Linux. A later web edition at `mudcounty.kodade.com` depends on measured browser performance. Release packaging, public deployment and DNS are separate decisions.
