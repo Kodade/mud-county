@@ -162,10 +162,8 @@ func _tick_weekend(delta: float) -> void:
 	weekend.tick(truck, delta, throttle)
 	if weekend.state == "complete":
 		event_props.show_event(weekend.mode, weekend.cargo)
-		var best := records.best(weekend.mode)
 		var error := records.submit(weekend.mode, weekend.elapsed)
-		new_best = (error.is_empty() and (best == 0 or weekend.elapsed < best)
-			and records.best(weekend.mode) == weekend.elapsed)
+		new_best = records.improved
 		if not error.is_empty():
 			_notify_driver(error)
 
