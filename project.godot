@@ -111,3 +111,13 @@ front_lock={
 "deadzone": 0.18,
 "events": [Object(InputEventKey,"physical_keycode":72), Object(InputEventJoypadButton,"button_index":14)]
 }
+
+weekend_board={
+"deadzone": 0.18,
+"events": [Object(InputEventKey,"physical_keycode":86), Object(InputEventJoypadButton,"button_index":11)]
+}
+
+start_event={
+"deadzone": 0.18,
+"events": [Object(InputEventKey,"physical_keycode":4194309), Object(InputEventJoypadButton,"button_index":0)]
+}

@@ -11,6 +11,14 @@ var finished := false
 var previous_position := Vector3.ZERO
 var sand_route := false
 var map_open := false
+var weekend := preload("res://scripts/weekend.gd").new()
+var records := preload("res://scripts/event_records.gd").new()
+var event_props := preload("res://scripts/event_props.gd").new()
+var weekend_open := false
+var choice := 0
+var event_mud := false
+var new_best := false
+var recovery_setup: Dictionary
 var saves := preload("res://scripts/job_save.gd").new()
 var notice := ""
 var notice_time := 0.0
@@ -32,11 +40,15 @@ func _ready() -> void:
 		truck.add_child(wheel)
 		Pickup.build_wheel(wheel)
 		wheels.append(wheel)
+	add_child(event_props)
+	event_props.setup(truck, $Course)
+	event_props.show_event(0, false)
 	_present(0)
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready():
+		weekend_open = false
 		map_open = false
 		get_tree().paused = true
 		display.queue_redraw()
@@ -77,19 +89,103 @@ func _map_input(event: InputEvent) -> void:
 	display.queue_redraw()
 
 
+func can_start_weekend() -> bool:
+	return weekend.mode != 0 or (can_change_tires() and not recovery.attached
+		and not finished and not recovery.delivered and recovery.pulled_metres() == 0)
+
+
+func _weekend_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause") or event.is_action_pressed("weekend_board") or (
+			weekend.mode != 0 and event.is_action_pressed("county_map")):
+		weekend_open = false
+		get_tree().paused = false
+	elif event.is_action_pressed("route_left"):
+		choice = wrapi(choice - 1, 0, 4)
+	elif event.is_action_pressed("route_right"):
+		choice = wrapi(choice + 1, 0, 4)
+	elif event.is_action_pressed("tires"):
+		event_mud = not event_mud
+	elif event.is_action_pressed("start_event"):
+		if choice != 0 and not can_start_weekend():
+			_notify_driver("Reset Recovery and stop at Start first.")
+			return
+		weekend_open = false
+		get_tree().paused = false
+		# Selecting the current Recovery job must never erase progress.
+		if choice != 0 or weekend.mode != 0:
+			_restart(choice)
+	display.queue_redraw()
+
+
+func _restart(mode: int) -> void:
+	var returning := mode == 0 and weekend.mode != 0
+	if mode != 0 and weekend.mode == 0:
+		recovery_setup = {
+			"mud": truck.mud_tires, "gear": truck.range_name,
+			"front": truck.front_locked, "rear": truck.rear_locked,
+			"fuel": truck.fuel, "damage": truck.damage,
+		}
+	weekend.start(mode)
+	new_best = false
+	truck.reset_truck()
+	recovery.reset_job()
+	recovery.visible = mode == 0
+	# Disabling the subtree also removes the hidden pickup from physics.
+	recovery.process_mode = Node.PROCESS_MODE_PAUSABLE if mode == 0 else Node.PROCESS_MODE_DISABLED
+	if returning:
+		truck.mud_tires = recovery_setup.mud
+		truck.range_name = recovery_setup.gear
+		truck.front_locked = recovery_setup.front
+		truck.rear_locked = recovery_setup.rear
+		truck.fuel = recovery_setup.fuel
+		truck.damage = recovery_setup.damage
+	elif mode != 0:
+		truck.mud_tires = event_mud
+		if mode == weekend.BOG:
+			var z := weekend.BOG_START_Z
+			truck.position = Vector3(0, $Course.height_at(0, z) + truck.REST_HEIGHT, z)
+	event_props.show_event(mode, weekend.cargo)
+	reel = 0
+	notice = ""
+	finished = false
+	throttle = 0
+	previous_position = truck.position
+	_present(0)
+	truck.reset_physics_interpolation()
+	$Camera3D.reset_physics_interpolation()
+
+
+func _tick_weekend(delta: float) -> void:
+	if weekend.state == "complete" or weekend.state == "failed":
+		return
+	weekend.tick(truck, delta, throttle)
+	if weekend.state == "complete":
+		event_props.show_event(weekend.mode, weekend.cargo)
+		var best := records.best(weekend.mode)
+		var error := records.submit(weekend.mode, weekend.elapsed)
+		new_best = (error.is_empty() and (best == 0 or weekend.elapsed < best)
+			and records.best(weekend.mode) == weekend.elapsed)
+		if not error.is_empty():
+			_notify_driver(error)
+
+
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		display.pad = false
 	elif event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.3):
 		display.pad = true
-	if map_open:
+	if weekend_open:
+		_weekend_input(event)
+	elif map_open:
 		_map_input(event)
 	elif event.is_action_pressed("pause"):
 		get_tree().paused = not get_tree().paused
 		display.queue_redraw()
 	elif not get_tree().paused:
-		if event.is_action_pressed("county_map"):
-			map_open = true
+		if event.is_action_pressed("weekend_board") or event.is_action_pressed("county_map"):
+			weekend_open = weekend.mode != 0 or event.is_action_pressed("weekend_board")
+			map_open = not weekend_open
+			choice = weekend.mode
 			get_tree().paused = true
 			notice = ""
 			display.queue_redraw()
@@ -106,17 +202,10 @@ func _input(event: InputEvent) -> void:
 			if truck.range_name != "2H" and notice == FRONT_LOCK_WARNING:
 				notice = ""
 				display.queue_redraw()
-		if event.is_action_pressed("hook"):
+		if weekend.mode == 0 and event.is_action_pressed("hook"):
 			recovery.toggle_hook()
 		if event.is_action_pressed("reset"):
-			truck.reset_truck()
-			recovery.reset_job()
-			reel = 0
-			notice = ""
-			finished = false
-			throttle = 0
-			previous_position = truck.position
-			_present(0)
+			_restart(weekend.mode)
 
 
 func _physics_process(delta: float) -> void:
@@ -124,6 +213,9 @@ func _physics_process(delta: float) -> void:
 		return
 	throttle = Input.get_axis("reverse", "accelerate")
 	truck.set_controls(throttle, Input.get_axis("left", "right"), Input.get_action_strength("brake"))
+	if weekend.mode != 0:
+		_tick_weekend(delta)
+		return
 	reel = Input.get_axis("pay_out", "reel_in")
 	recovery.tick(delta, reel)
 	var finish_z: float = -$Course.FINISH
