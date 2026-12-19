@@ -1,0 +1,186 @@
+extends Node3D
+
+const Samples := preload("res://scripts/granite/audio/samples.gd")
+const ROCK := 0
+const MUD := 1
+const WATER := 2
+
+var exhaust: AudioStreamPlayer3D
+var intake: AudioStreamPlayer3D
+var gears: AudioStreamPlayer3D
+var breeze: AudioStreamPlayer3D
+var needles: AudioStreamPlayer3D
+var creek: AudioStreamPlayer3D
+var tires: Array[AudioStreamPlayer3D] = []
+var splashes: Array[AudioStreamPlayer3D] = []
+var bumps: Array[AudioStreamPlayer3D] = []
+const TIRE_GAIN := [0.105, 0.19, 0.15]
+var wet := [false, false]
+var cooldown := [0.0, 0.0]
+var travel := PackedFloat32Array()
+var angles := PackedFloat32Array()
+var rolling := [0.0, 0.0, 0.0, 0.0]
+var elapsed := 0.0
+var clock := 0.0
+var rpm := 760.0
+var load_factor := 0.0
+var previous_range := ""
+var previous_velocity := Vector3.ZERO
+var previous_position := Vector3.ZERO
+var rng := RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	rng.randomize()
+	var bank := Samples.new()
+	exhaust = _voice(bank.motor(false), Vector3(0.34, -0.4, 2.1))
+	intake = _voice(bank.motor(true), Vector3(-0.25, 0, -1.5))
+	gears = _voice(bank.gears(), Vector3(0, -0.3, 0))
+	breeze = _voice(bank.texture(4.7, 0.012, 0.073, 1, 0.4, 0.9), Vector3(-6, 4, 1))
+	needles = _voice(bank.texture(3.6, 0.13, 0.55, 3, 0.18, 0.56), Vector3(7, 3, -4))
+	creek = _voice(bank.texture(4.1, 0.044, 0.42, 36, 0.032, 0.84), Vector3.ZERO)
+	creek.top_level = true
+	creek.global_position = Vector3(3, 0, -26)
+	var surfaces := [
+		bank.texture(2.8, 0.013, 0.16, 43, 0.008, 0.48),
+		bank.texture(3.2, 0.006, 0.053, 14, 0.038, 0.13),
+		bank.texture(2.6, 0.055, 0.59, 51, 0.024, 0.47),
+	]
+	var splash := bank.texture(1.15, 0.018, 0.32, 55, 0.029, 1.3, true)
+	var bump := bank.bump()
+	for axle in 2:
+		var center := Vector3(0, -0.46, -1.44 if axle == 0 else 1.44)
+		splashes.append(_voice(splash, center))
+		bumps.append(_voice(bump, center))
+	for i in 4:
+		for surface in surfaces:
+			tires.append(_voice(surface, Vector3.ZERO, 0.51 * i))
+
+
+func _voice(sample: AudioStreamWAV, offset: Vector3, seek := 0.0) -> AudioStreamPlayer3D:
+	var player := AudioStreamPlayer3D.new()
+	player.stream = sample
+	player.position = offset
+	# Both camera distances are mixed explicitly, including the creek approach.
+	player.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
+	player.panning_strength = 1.35
+	player.volume_linear = 0
+	add_child(player)
+	if sample.loop_mode != AudioStreamWAV.LOOP_DISABLED:
+		player.play(seek)
+	return player
+
+
+func _mix(player: AudioStreamPlayer3D, gain: float, delta: float, pitch := 1.0) -> void:
+	player.volume_linear = lerpf(player.volume_linear, gain, 1 - exp(-18 * delta))
+	player.pitch_scale = pitch
+
+
+func _hit(player: AudioStreamPlayer3D, gain: float) -> void:
+	player.pitch_scale = rng.randf_range(0.83, 1.13)
+	player.volume_linear = gain
+	player.play()
+
+
+func update_sound(truck, throttle: float, delta: float, in_cab: bool) -> void:
+	if delta <= 0:
+		return
+	clock += delta
+	var speed := absf(truck.speed_mps)
+	var reset := angles.is_empty() or previous_position.distance_to(truck.global_position) > 3
+	if reset:
+		angles = PackedFloat32Array(truck.wheel_angles)
+		travel.resize(4)
+		rolling.fill(speed)
+		for player in bumps + splashes:
+			player.stop()
+		previous_velocity = truck.linear_velocity
+		rpm = 760
+		elapsed = 0
+	previous_position = truck.global_position
+	# Average across physics ticks even when the renderer runs faster.
+	elapsed += delta
+	if elapsed >= 0.06:
+		for i in 4:
+			var distance: float = absf(truck.wheel_angles[i] - angles[i]) * truck.RADIUS
+			rolling[i] = minf(16, distance / elapsed)
+			angles[i] = truck.wheel_angles[i]
+		elapsed = 0
+	_motor(truck, throttle, speed, delta, in_cab)
+	_contacts(truck, speed, delta, in_cab, reset)
+	var outside := 0.48 if in_cab else 1.0
+	var gust := 0.72 + 0.19 * sin(clock * 0.58) + 0.09 * sin(clock * 1.43)
+	_mix(breeze, outside * (0.063 * gust + speed * 0.005), delta)
+	_mix(needles, outside * 0.035 * gust, delta, 0.91 + 0.1 * gust)
+	var distance_sq := global_position.distance_squared_to(creek.global_position)
+	_mix(creek, outside * 0.18 / (1 + distance_sq / 65), delta)
+
+
+func _motor(truck, throttle: float, speed: float, delta: float, cab: bool) -> void:
+	var low: bool = truck.range_name == "4L"
+	var shaft: float = (rolling[2] + rolling[3]) * 0.5
+	if truck.range_name != "2H":
+		shaft = (shaft * 2 + rolling[0] + rolling[1]) * 0.25
+	# Between physics ticks the apparent angular velocity can jump by a
+	# whole tick. Trust the chassis when the tires have traction.
+	shaft = lerpf(speed, shaft, minf(1, truck.slip * 6))
+	var pedal := clampf(absf(throttle), 0, 1) if truck.fuel > 0 else 0.0
+	var target := 760 + shaft * (595 if low else 270) + 520 * pedal
+	target += (16 * sin(clock * 4.3) + 9 * sin(clock * 7.1))
+	if previous_range != truck.range_name:
+		if previous_range != "":
+			_hit(bumps[1], 0.12)
+		previous_range = truck.range_name
+		load_factor = 0
+	rpm = lerpf(rpm, minf(4200, target), 1 - exp(-delta * (6 if target > rpm else 3)))
+	load_factor = lerpf(load_factor, pedal * (1 - 0.45 * truck.slip), 1 - exp(-10 * delta))
+	var coast := (1 - load_factor) * clampf(speed / 4, 0, 1)
+	var pitch := rpm / 1500
+	var power := 1.0 if truck.fuel > 0 else 0.0
+	var rumble := 0.14 + 0.16 * load_factor + 0.074 * coast
+	_mix(exhaust, power * rumble * (0.78 if cab else 1.0), delta, pitch)
+	_mix(intake, power * (0.041 + 0.18 * load_factor) * (0.8 if cab else 1.0), delta, pitch)
+	var whine := (0.012 + 0.022 * coast) * (1.0 if cab else 0.53)
+	_mix(gears, power * whine * minf(1, shaft / 2), delta, 0.35 + shaft * (0.26 if low else 0.13))
+
+
+func _contacts(truck, speed: float, delta: float, cab: bool, reset: bool) -> void:
+	var outside := 0.66 if cab else 1.0
+	var shock := previous_velocity.distance_to(truck.linear_velocity)
+	previous_velocity = truck.linear_velocity
+	for axle in 2:
+		var submerged := false
+		var grounded := false
+		var impact := maxf(0, shock - 1.4) if axle == 0 else 0.0
+		for i in range(2 * axle, 2 * axle + 2):
+			var local: Vector3 = truck.wheel_centers[i]
+			var z: float = truck.to_global(local).z
+			var surface := -1
+			if truck.wheel_contacts[i]:
+				grounded = true
+				surface = ROCK
+				if z <= -22 and z >= -30:
+					surface = WATER
+					submerged = true
+				elif z <= -41 and z >= -55:
+					surface = MUD
+				impact = maxf(impact, (local.y - travel[i]) / maxf(delta, 0.016) - 0.82)
+			travel[i] = local.y
+			var spin := minf(truck.slip * 10, maxf(0, rolling[i] - speed))
+			var motion := clampf(speed / 7 + spin / 4, 0, 1)
+			var pressure := clampf(1 + (local.y + 0.49) * 3, 0.35, 1.25)
+			for kind in 3:
+				var voice := tires[i * 3 + kind]
+				voice.position = local
+				var gain: float = TIRE_GAIN[kind] if surface == kind else 0.0
+				_mix(voice, gain * outside * sqrt(motion) * pressure, delta, 0.64 + 0.6 * motion + i * 0.017)
+		if not grounded:
+			submerged = wet[axle]
+		if submerged != wet[axle] and not reset and speed > 0.2:
+			var spray := 0.42 if submerged else 0.16
+			_hit(splashes[axle], spray * outside * minf(1, speed / 4))
+		wet[axle] = submerged
+		cooldown[axle] -= delta
+		if not reset and impact > 0 and cooldown[axle] <= 0:
+			_hit(bumps[axle], minf(0.32, 0.06 + impact * 0.1))
+			cooldown[axle] = rng.randf_range(0.19, 0.32)
