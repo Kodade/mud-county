@@ -17,6 +17,8 @@ scripts/accept.sh
 
 ## Architecture
 
+Follow [DESIGN.md](DESIGN.md) for the approved truck, terrain, camera and driver display. Godot imports the textures in `assets/icons/` and skips the promotional files in `assets/brand/`.
+
 `project.godot` boots `scenes/main.tscn`. Keep scene composition in `scenes/`, vehicle math and rules in `scripts/` and headless tests in `tests/`. Use the physics tick for forces.
 
 Use a rigid chassis with raycast suspension at four wheels. Separate suspension travel, surface grip and drivetrain forces. Author a short route with tagged surface patches and fixed anchors. Bound winch forces, release on reset and keep mission progress independent of the camera.

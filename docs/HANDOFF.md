@@ -4,7 +4,8 @@ Open this repository as its own project in T3 Code. Select Astra 6.3 in a fresh 
 
 ```text
 Orchestrate Mud County in Kodade/mud-county. Work only in this checkout.
-Read AGENTS.md, README.md, docs/PLAN.md and the current GitHub issues.
+Read AGENTS.md, README.md, DESIGN.md, docs/PLAN.md and the current GitHub issues.
+Use the approved truck and terrain references in DESIGN.md. Start with M1 handling and range feedback. The map and winch illustrations show later milestones.
 Verify the branch and run scripts/accept.sh before editing. Use the standard Godot 4.8 editor.
 Start with the first unfinished milestone. At handoff it is M1, One truck and one trail.
 
