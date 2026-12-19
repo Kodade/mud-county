@@ -14,6 +14,12 @@ godot --headless --path . --fixed-fps 60 --script res://tests/recovery.gd
 
 Use separate worktrees for independent workers. Review the full branch diff. Include the test plan, manual results and gaps in the PR. Leave releases and deployments for explicit approval.
 
+## Sign a Windows release (maintainers)
+
+Run **Sign Windows release** from `main` in Actions. Supply the release tag and the SHA-256 of the original Windows ZIP. Compare the hash in `SHA256SUMS.txt` with the local build before dispatching.
+
+The workflow checks the ZIP hash, signs only `Windows/Mud County.exe` with Azure Artifact Signing and verifies its Authenticode signature and timestamp after repackaging. Download the signed ZIP from the run and compare its SHA-256 with the run summary. With release approval, replace the Windows ZIP, update `SHA256SUMS.txt` and the release notes, then verify fresh downloads. The workflow itself has read-only access to the release.
+
 ## M4 Weekend events playtest
 
 Run a native desktop smoke test from source with `godot --path .` in a disposable profile. Repeat at 1280 × 720 and 1920 × 1080 with keyboard and physical controller. Follow the [driver guide](../README.md#weekend-events).

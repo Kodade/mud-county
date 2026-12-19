@@ -1,0 +1,191 @@
+name: Sign Windows release
+
+# Signs Mud County.exe inside an existing Windows release ZIP and uploads the
+# re-zipped result as an Actions artifact. Publication is a separate step.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag, e.g. v0.1.0"
+        required: true
+        type: string
+      unsigned_sha256:
+        description: "Expected SHA-256 of the unsigned Mud-County-<tag>-Windows-x64.zip"
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: sign-windows-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  sign:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      TAG: ${{ inputs.tag }}
+      EXPECTED_SHA: ${{ inputs.unsigned_sha256 }}
+    outputs:
+      signed_sha256: ${{ steps.package.outputs.signed_sha256 }}
+    steps:
+      - name: Validate inputs
+        id: inputs
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:GITHUB_REF -cne 'refs/heads/main') { throw "Run this workflow from main, not $env:GITHUB_REF." }
+          if ($env:TAG -cnotmatch '^v[0-9]+\.[0-9]+\.[0-9]+\z') { throw "Expected a tag like v0.1.0." }
+          if ($env:EXPECTED_SHA -cnotmatch '^[0-9a-fA-F]{64}\z') { throw "Expected a 64-character hex SHA-256." }
+          "asset=Mud-County-$($env:TAG)-Windows-x64.zip" >> $env:GITHUB_OUTPUT
+          "sha=$($env:EXPECTED_SHA.ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+
+      - name: Download unsigned ZIP and check its hash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASSET: ${{ steps.inputs.outputs.asset }}
+          SHA: ${{ steps.inputs.outputs.sha }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $dir = Join-Path $env:RUNNER_TEMP 'unsigned'
+          New-Item -ItemType Directory -Path $dir | Out-Null
+          gh release download $env:TAG --repo $env:GITHUB_REPOSITORY --pattern $env:ASSET --dir $dir
+          $files = @(Get-ChildItem -LiteralPath $dir -Force)
+          if ($files.Count -ne 1 -or $files[0].Name -cne $env:ASSET) { throw "Expected only $env:ASSET." }
+          $actual = (Get-FileHash -LiteralPath $files[0].FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -cne $env:SHA) { throw "Unsigned ZIP hash $actual does not match $env:SHA." }
+          Write-Host "Unsigned $env:ASSET $actual"
+
+      - name: Extract Windows folder
+        env:
+          ASSET: ${{ steps.inputs.outputs.asset }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = Join-Path $env:RUNNER_TEMP "unsigned/$env:ASSET"
+          $stage = Join-Path $env:RUNNER_TEMP 'stage'
+          $win = Join-Path $stage 'Windows'
+          New-Item -ItemType Directory -Path $win | Out-Null
+          $names = [System.Collections.Generic.List[string]]::new()
+          $seen = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
+          $archive = [System.IO.Compression.ZipFile]::OpenRead($zip)
+          try {
+            foreach ($entry in $archive.Entries) {
+              $name = $entry.FullName
+              if ($name -ceq 'Windows/') { continue }
+              # Flat Windows/ layout only: no nesting, traversal, drive or backslash paths.
+              if ($name -cnotmatch '^Windows/[A-Za-z0-9 ._-]+\z' -or $name -match '/\.\.?$') { throw "Unexpected ZIP entry: $name" }
+              if (-not $seen.Add($name)) { throw "Duplicate ZIP entry: $name" }
+              [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, (Join-Path $win $entry.Name))
+              $names.Add($entry.Name)
+            }
+          } finally { $archive.Dispose() }
+          foreach ($required in 'Mud County.exe', 'Mud County.pck') {
+            if (-not $names.Contains($required)) { throw "Missing Windows/$required" }
+          }
+          $exes = @($names | Where-Object { $_ -like '*.exe' })
+          if ($exes.Count -ne 1) { throw "Expected one EXE, found: $($exes -join ', ')" }
+          $sig = Get-AuthenticodeSignature -LiteralPath (Join-Path $win 'Mud County.exe')
+          if ($sig.Status -ne 'NotSigned') { throw "Expected an unsigned EXE, got $($sig.Status)." }
+          # Keep entry order and sidecar hashes for the repackage and final check.
+          $manifest = foreach ($n in $names) {
+            [pscustomobject]@{ Name = $n; Sha = (Get-FileHash -LiteralPath (Join-Path $win $n) -Algorithm SHA256).Hash }
+          }
+          $manifest | ConvertTo-Json -AsArray | Set-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'manifest.json')
+          $manifest | Format-Table -AutoSize | Out-String | Write-Host
+
+      - name: Sign Mud County.exe with Azure Artifact Signing
+        uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: https://eus.codesigning.azure.net/
+          signing-account-name: kodade-signing
+          certificate-profile-name: kodade-public-trust
+          files: ${{ runner.temp }}\stage\Windows\Mud County.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          # Service-principal environment credential only.
+          exclude-azure-cli-credential: "true"
+          cache-dependencies: "false"
+
+      - name: Verify signature and repackage
+        id: package
+        env:
+          ASSET: ${{ steps.inputs.outputs.asset }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          function Assert-Signed([string] $path) {
+            $sig = Get-AuthenticodeSignature -LiteralPath $path
+            Write-Host "$path : $($sig.Status) / $($sig.SignatureType) / $($sig.SignerCertificate.Subject)"
+            if ($sig.Status -ne 'Valid') { throw "Authenticode status is $($sig.Status): $($sig.StatusMessage)" }
+            if ($sig.SignatureType -ne 'Authenticode') { throw "Expected an Authenticode signature." }
+            if ($null -eq $sig.TimeStamperCertificate) { throw "Signature has no timestamp." }
+            Write-Host "Timestamped by $($sig.TimeStamperCertificate.Subject)"
+          }
+
+          $win = Join-Path $env:RUNNER_TEMP 'stage/Windows'
+          $exe = Join-Path $win 'Mud County.exe'
+          Assert-Signed $exe
+          $manifest = @(Get-Content -LiteralPath (Join-Path $env:RUNNER_TEMP 'manifest.json') -Raw | ConvertFrom-Json)
+          $actualFiles = @(Get-ChildItem -LiteralPath $win -Force | ForEach-Object Name | Sort-Object)
+          if ((Compare-Object $actualFiles @($manifest.Name | Sort-Object) -CaseSensitive)) { throw "Stage contents changed during signing." }
+
+          # Rebuild with forward-slash entries in the original order.
+          $out = Join-Path $env:RUNNER_TEMP 'signed'
+          New-Item -ItemType Directory -Path $out | Out-Null
+          $zip = Join-Path $out $env:ASSET
+          $archive = [System.IO.Compression.ZipFile]::Open($zip, 'Create')
+          try {
+            [void] $archive.CreateEntry('Windows/')
+            foreach ($item in $manifest) {
+              [void] [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, (Join-Path $win $item.Name), "Windows/$($item.Name)", 'Optimal')
+            }
+          } finally { $archive.Dispose() }
+
+          # Re-extract and verify the archive that will be uploaded.
+          $check = Join-Path $env:RUNNER_TEMP 'check'
+          [System.IO.Compression.ZipFile]::ExtractToDirectory($zip, $check)
+          $entries = [System.IO.Compression.ZipFile]::OpenRead($zip)
+          try { $entryNames = @($entries.Entries | ForEach-Object FullName) } finally { $entries.Dispose() }
+          $expected = @('Windows/') + @($manifest | ForEach-Object { "Windows/$($_.Name)" })
+          if ((Compare-Object $entryNames $expected -SyncWindow 0 -CaseSensitive)) { throw "Signed ZIP entries differ from the original." }
+          $signedExeSha = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
+          foreach ($item in $manifest) {
+            $path = Join-Path $check "Windows/$($item.Name)"
+            $sha = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
+            $want = if ($item.Name -ceq 'Mud County.exe') { $signedExeSha } else { $item.Sha }
+            if ($sha -cne $want) { throw "Re-extracted $($item.Name) hash mismatch." }
+          }
+          if ($signedExeSha -ceq ($manifest | Where-Object Name -ceq 'Mud County.exe').Sha) { throw "Signing did not change the EXE." }
+          Assert-Signed (Join-Path $check 'Windows/Mud County.exe')
+
+          $digest = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          "signed_sha256=$digest" >> $env:GITHUB_OUTPUT
+          Write-Host "Signed $env:ASSET $digest"
+          @(
+            "### Signed Windows ZIP"
+            ""
+            "| | SHA-256 |"
+            "|---|---|"
+            "| Unsigned ``$env:ASSET`` | ``$($env:EXPECTED_SHA.ToLowerInvariant())`` |"
+            "| Signed ``$env:ASSET`` | ``$digest`` |"
+          ) -join "`n" >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Upload signed ZIP artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.inputs.outputs.asset }}
+          path: ${{ runner.temp }}/signed/${{ steps.inputs.outputs.asset }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 14
