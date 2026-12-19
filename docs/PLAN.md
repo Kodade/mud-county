@@ -32,10 +32,10 @@ Save versioned records locally. Verify empty, corrupt and older saves without ov
 
 ## Acceptance
 
-Run `scripts/accept.sh` in CI and locally. M0 checks project integrity. Expand coverage alongside each feature.
+Run `scripts/accept.sh` in CI and locally. M0 checks project integrity. M1 adds an isolated slope comparison and a scripted drive through the scene. [Hands-on validation](HANDOFF.md) is pending.
 
 **M1 regression cases** — Repeat the same slope in sand and mud, compare progress in two drive modes and reset while stuck. Check for unstable forces, floating wheels and a stranded camera.
 
-**Playtest** — Steer, throttle and brake with keyboard or controller. Cycle range, toggle lockers, choose a winch point and reel in or out. Include a safe recovery reset. Try a fresh start, pause and resume, failure and immediate retry. Record what felt controllable, what failed and the precise steps to reproduce it. Check frame pacing on real hardware before expanding visual effects.
+**Later recovery playtest** — Steer, throttle and brake with keyboard or controller. Cycle range, toggle lockers, choose a winch point and reel in or out. Include a safe recovery reset. Try a fresh start, pause and resume, failure and immediate retry. Record what felt controllable, what failed and the precise steps to reproduce it. Check frame pacing on real hardware before expanding visual effects.
 
 Target macOS, Windows and Linux. A later web edition at `mudcounty.kodade.com` depends on measured browser performance. Release packaging, public deployment and DNS are separate decisions.
