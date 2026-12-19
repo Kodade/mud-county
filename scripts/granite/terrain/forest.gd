@@ -9,11 +9,14 @@ func plant(trail: Node3D, rng: RandomNumberGenerator) -> void:
 	pine.vertex_color_use_as_albedo = true
 	pine.cull_mode = BaseMaterial3D.CULL_DISABLED
 	pine.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-	pine.alpha_scissor_threshold = 0.37
+	pine.alpha_scissor_threshold = 0.46
 	pine.albedo_texture = _spray()
-	var bark := StandardMaterial3D.new()
-	bark.vertex_color_use_as_albedo = true
-	bark.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var bark := ShaderMaterial.new()
+	bark.shader = preload("bark.gdshader")
+	bark.set_shader_parameter("grain", trail._stone.get_shader_parameter("grain"))
+	var grass := StandardMaterial3D.new()
+	grass.vertex_color_use_as_albedo = true
+	grass.cull_mode = BaseMaterial3D.CULL_DISABLED
 	for variant in 6:
 		var tree := _pine(bark, pine, variant >= 4)
 		var batch := _batch(trail, tree, 44)
@@ -35,8 +38,8 @@ func plant(trail: Node3D, rng: RandomNumberGenerator) -> void:
 				trunk.height = 8
 				trail._shape(trail._solid, trunk, Transform3D(pose, at + pose.y * 4))
 	for kind in 3:
-		var bush := _understory(pine, bark, kind)
-		var batch := _batch(trail, bush, 1050 if kind else 380)
+		var bush := _understory(pine, grass, kind)
+		var batch := _batch(trail, bush, 1050 if kind else 149)
 		for i in batch.instance_count:
 			var x := rng.randf_range(2.1, 9 if kind != 2 else 4)
 			x *= -1 if i % 2 else 1
@@ -76,7 +79,7 @@ func _spray() -> Texture2D:
 			var needle := arm.normalized().rotated(_rng.randf_range(-1.1,1.1))
 			for k in _rng.randi_range(6,23):
 				var p := Vector2i(base + needle * k)
-				if p.x > 0 and p.x < 510 and p.y > 0 and p.y < 254:
+				if i % 3 != 0 and p.x > 0 and p.x < 510 and p.y > 0 and p.y < 254:
 					image.set_pixelv(p,tint)
 					image.set_pixelv(p + Vector2i.ONE,tint)
 	image.fix_alpha_edges()
@@ -99,7 +102,7 @@ func _pine(bark: Material, pine: Material, distant: bool) -> ArrayMesh:
 	for i in 16:
 		var a := Vector3.RIGHT.rotated(Vector3.UP, i * TAU / 16)
 		var b := Vector3.RIGHT.rotated(Vector3.UP, (i+1) * TAU / 16)
-		var tint := Color("3a2d24").lerp(Color("806048"), _rng.randf())
+		var tint := Color("694833").lerp(Color("896347"), _rng.randf())
 		_quad(trunk,a*0.34,b*0.34,b*0.05+Vector3.UP*18,a*0.05+Vector3.UP*18,tint)
 	var tree := trunk.commit()
 	var limbs := SurfaceTool.new()
@@ -114,23 +117,28 @@ func _pine(bark: Material, pine: Material, distant: bool) -> ArrayMesh:
 		var reach := (0.54 + 2.62 * pow(1-t,0.68)) * _rng.randf_range(0.58,1.16)
 		var tip := root + axis * reach + Vector3.UP * (_rng.randf_range(-0.97,0.02) + t)
 		var tint := Color("435945").lerp(Color("96aa6f"), t * 0.53 + _rng.randf_range(0,0.43))
-		for roll in [-0.64,0.72]:
-			var spread := axis.cross(Vector3.UP).rotated(axis, roll) * reach * (0.5 if distant else 0.33)
+		var twist := 0.62 * sin(i * 4.1 + low)
+		for roll in [twist - 0.42,twist + 0.68]:
+			var spread := axis.cross(Vector3.UP).rotated(axis, roll) * reach * (0.43 if distant else 0.26 + 0.09 * cos(i * 3.7))
 			_quad(limbs,root-spread,tip-spread,tip+spread,root+spread,tint)
 	return limbs.commit(tree)
 
 
-func _understory(pine: Material, bark: Material, kind: int) -> ArrayMesh:
+func _understory(pine: Material, grass: Material, kind: int) -> ArrayMesh:
 	var leaves := SurfaceTool.new()
 	leaves.begin(Mesh.PRIMITIVE_TRIANGLES)
-	leaves.set_material(pine if kind == 0 else bark)
+	leaves.set_material(pine if kind == 0 else grass)
 	for i in 19:
 		var axis := Vector3.RIGHT.rotated(Vector3.UP, i * 2.4)
 		var start := axis * _rng.randf_range(0,0.18)
 		var tip := start + axis * _rng.randf_range(0.14,0.63) + Vector3.UP * _rng.randf_range(0.26,0.97)
-		var width := 0.23
+		var width := 0.094
 		var tint := Color("637438").lerp(Color("bec074"), _rng.randf())
-		if kind == 1:
+		if kind == 0:
+			start.y = 0.03
+			tip.y *= 0.52
+			tint = Color("4b643d").lerp(Color("a49b5b"), absf(sin(i)))
+		elif kind == 1:
 			tip = start.lerp(tip,0.45)
 			width = 0.014
 		elif kind == 2:
@@ -139,6 +147,6 @@ func _understory(pine: Material, bark: Material, kind: int) -> ArrayMesh:
 			width = 0.004
 			tint = Color("966237")
 		var side := axis.cross(Vector3.UP) * width
-		var end := side if kind == 0 else side * 0.08
+		var end := side * (0.61 if kind == 0 else 0.08)
 		_quad(leaves,start-side,tip-end,tip+end,start+side,tint)
 	return leaves.commit()

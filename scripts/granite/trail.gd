@@ -11,13 +11,13 @@ func _ready() -> void:
 	_rng.seed = 8273
 	_relief.frequency = 0.105
 	_relief.fractal_octaves = 4
-	_lighting()
 	var grain := FastNoiseLite.new()
 	grain.frequency = 0.022
 	grain.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 	var image := grain.get_seamless_image(512, 512)
 	image.generate_mipmaps()
 	var texture := ImageTexture.create_from_image(image)
+	_lighting(texture)
 	_stone.shader = preload("terrain/granite.gdshader")
 	_stone.set_shader_parameter("grain", texture)
 	var earth := _stone.duplicate() as ShaderMaterial
@@ -33,7 +33,7 @@ func _ready() -> void:
 	water.set_shader_parameter("grain", texture)
 	stream.material = water
 	_show_mesh(stream).position.z = -26
-	_ridges()
+	_ridges(texture)
 	_rocks()
 	Forest.new().plant(self, _rng)
 	for side in [-1, 1]:
@@ -107,27 +107,62 @@ func _wall(at: Vector3, size: Vector3) -> void:
 	_shape(_solid, box, Transform3D(Basis.IDENTITY, at))
 
 
-func _ridges() -> void:
-	for layer in 3:
+# Separate spurs frame the view down the valley. Keep the skyline continuous
+# around the camera, including when looking back up the creek.
+func _ridges(texture: Texture2D) -> void:
+	var material := ShaderMaterial.new()
+	material.shader = preload("terrain/range.gdshader")
+	material.set_shader_parameter("grain", texture)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2917
+	var trees := SurfaceTool.new()
+	trees.begin(Mesh.PRIMITIVE_TRIANGLES)
+	trees.set_material(material)
+	const STEPS := 1024
+	for layer in 4:
+		var radius: float = [155, 275, 490, 830][layer]
 		var ridge := SurfaceTool.new()
 		ridge.begin(Mesh.PRIMITIVE_TRIANGLES)
-		ridge.set_material(_stone)
-		for row in 25:
-			for col in 513:
-				var angle := TAU * col / 512
-				var dir := Vector3(sin(angle), 0, cos(angle))
-				var p := dir * (75 + layer * 66 + row * 2)
-				var n := _relief.get_noise_2d(p.x * 0.27, p.z * 0.27)
-				var peak := 31 + layer * 23 + 47 * n + 11 * sin(angle * 7 + layer * 2)
-				p.y = lerpf(-18, peak, smoothstep(0, 24, row))
-				p.z -= 44
-				ridge.add_vertex(p)
+		ridge.set_material(material)
+		for col in STEPS + 1:
+			var angle := TAU * col / STEPS
+			var dir := Vector3(sin(angle), 0, cos(angle))
+			var sample_at := dir * 39 + Vector3.RIGHT * 80 * layer
+			var saddle := smoothstep(0.0, 0.87, absf(sin(angle + 0.23 * cos(layer * 3.0))))
+			var crest := 0.023 + layer * 0.087 + saddle * (0.19 - layer * 0.025)
+			crest += 0.061 * sin(angle * 5 + layer * 2.3) + 0.13 * _relief.get_noise_3dv(sample_at)
+			crest += (0.016 + layer * 0.011) * _relief.get_noise_3dv(sample_at * 7)
+			for row in 17:
+				var t := row / 16.0
+				var spur := _relief.get_noise_3dv(sample_at * 2.8 + Vector3.UP * t * 14)
+				var depth := 0.63 + t * 0.37 + spur * 0.094
+				var point := dir * radius * depth
+				point.z -= 44
+				point.y = lerpf(-42, radius * crest, smoothstep(-0.1, 1.05, t)) + 5
+				ridge.set_color(Color(layer / 3.0, t, 0))
+				ridge.add_vertex(point)
 				if row and col:
-					var k := row * 513 + col
-					for index in [k-514,k-513,k,k-514,k,k-1]:
+					var k := col * 17 + row
+					for index in [k-18,k-1,k,k-18,k,k-17]:
 						ridge.add_index(index)
+				if layer < 2 and row >= 12 and rng.randf() > 0.35:
+					_fir(trees, point, dir, rng.randf_range(3, 12), layer)
 		ridge.generate_normals()
 		_show_mesh(ridge.commit()).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_show_mesh(trees.commit()).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _fir(trees: SurfaceTool, foot: Vector3, dir: Vector3, height: float, layer: int) -> void:
+	var width := dir.cross(Vector3.UP) * height * 0.14
+	trees.set_normal(-dir)
+	for level in 3:
+		var root := foot + Vector3.UP * height * (level * 0.24 - 0.22)
+		trees.set_color(Color(layer / 3.0, 0, 1))
+		trees.add_vertex(root - width)
+		trees.add_vertex(root + width)
+		trees.set_color(Color(layer / 3.0, 1, 1))
+		trees.add_vertex(root + Vector3.UP * height * 0.68)
+		width *= 0.73
 
 
 func _rocks() -> void:
@@ -178,30 +213,28 @@ func _rocks() -> void:
 				_shape(_solid, hull, Transform3D(basis, pose.origin))
 
 
-func _lighting() -> void:
+func _lighting(texture: Texture2D) -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = Sky.new()
-	var sky := ProceduralSkyMaterial.new()
-	sky.sky_top_color = Color("426e99")
-	sky.sky_horizon_color = Color("d2dcd9")
-	sky.ground_horizon_color = sky.sky_horizon_color
-	sky.sun_angle_max = 8
+	var sky := ShaderMaterial.new()
+	sky.shader = preload("terrain/cirrus.gdshader")
+	sky.set_shader_parameter("grain", texture)
 	env.sky.sky_material = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("c4d5e0")
 	env.ambient_light_energy = 0.56
 	env.fog_enabled = true
-	env.fog_density = 0.0058
+	env.fog_density = 0.0037
 	env.fog_light_color = Color("acbfd0")
 	env.fog_sky_affect = 0.24
 	var world := WorldEnvironment.new()
 	world.environment = env
 	add_child(world)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-39, -58, 0)
+	sun.rotation_degrees = Vector3(-34, -58, 0)
 	sun.light_color = Color("ffebc9")
-	sun.light_energy = 1.32
+	sun.light_energy = 0.98
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 64
 	add_child(sun)
