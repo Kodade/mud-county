@@ -33,11 +33,10 @@ func _text(at: Vector2, value: String, pixels: int, tint := PAPER, width := -1) 
 
 func _draw() -> void:
 	var game := get_parent().get_parent()
-	var has_events := "weekend" in game
-	if has_events and game.weekend_open:
+	if game.weekend_open:
 		events.board(self, game, pad)
 		return
-	var racing: bool = has_events and game.weekend.mode != 0
+	var racing: bool = game.weekend.mode != 0
 	if game.map_open:
 		routes.paint(self, game, pad)
 		return
@@ -70,9 +69,8 @@ func _draw() -> void:
 		events.timer(self, game)
 	else:
 		_guidance(game)
-	if has_events:
-		draw_style_box(panel, Rect2(24, 112, 232, 36))
-		_text(Vector2(40, 136), "D-pad Up  Weekend events" if pad else "V  Weekend events", 15, GREEN)
+	draw_style_box(panel, Rect2(24, 112, 232, 36))
+	_text(Vector2(40, 136), "D-pad Up  Weekend events" if pad else "V  Weekend events", 15, GREEN)
 
 	if not racing and recovery.attached:
 		_winch(recovery, y)

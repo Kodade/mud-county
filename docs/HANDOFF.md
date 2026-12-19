@@ -53,10 +53,12 @@ Use a test account on the computer for save checks. A successful save replaces t
 
 ## Evidence and open checks
 
-**M4 headless checks** — On `f6a6a5d`, Godot 4.8 stable passed `scripts/accept.sh` and the separately run `tests/weekend.gd` and `tests/event_records.gd`. At 60 fixed ticks per second, stock 4L completed delivery in 18.52 s, hill climb in 18.37 s and mud bog in 8.20 s. Record tests used a temporary file.
+**M4 headless acceptance** — The full `scripts/accept.sh` suite passed with Godot 4.8 stable, including M1–M3 regressions, Weekend rules and record tests. In `tests/events.gd`, one Godot process saved bests for delivery (18.43 s), hill climb (18.38 s) and mud bog (8.20 s) in a temporary directory. A second process reloaded and verified all three.
+
+**M4 native desktop smoke** — Both fixed-step Godot 4.8 runs on an M2 MacBook Air passed with zero errors. Scripted keyboard input at 1280 × 720 and simulated controller input at 1920 × 1080 each completed delivery (18.93 s), hill climb (18.32 s) and mud bog (7.83 s), then returned to Recovery. Minimum camera clearance above ground was 4.14 m in both runs. No physical controller was connected.
 
 **M3 headless acceptance** — The full `scripts/accept.sh` suite passed on `9f87532` with Godot 4.8 stable, including M1 and M2 regressions, map controls and save recovery. Over 610 physics ticks in 2H, the stock truck advanced 31.23 m versus 37.85 m with mud tires and the rear locker engaged. One Godot process saved a 4.49 m partial pull in a temporary slot. A second resumed the job and recorded one delivery.
 
 **M3 scripted captures** — Fixed-step runs with keyboard input and a simulated gamepad on an M2 MacBook Air at 1280 × 720 and 1920 × 1080 showed stock 2H completing Sand Loop through the 9.4 in ford to the flags, the winch under load and one delivery. On Mud Cut, the truck bogged in 2H and reached the flags in 4L.
 
-**Still open** — Complete the M4 native smoke and camera checks. Drive both routes and all events with a keyboard and a physical controller. Record the device, resolution, driving feel, sound cues and real-time frame pacing. Fixed-step captures cannot establish live performance. Packaging remains untested.
+**Still open** — Drive both routes and all events by hand with a keyboard and a physical controller. Record the device, resolution, driving feel, sound cues and real-time frame pacing. Fixed-step captures cannot establish live performance. Packaging remains untested.
