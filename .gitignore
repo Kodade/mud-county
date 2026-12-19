@@ -1,0 +1,7 @@
+.godot/
+build/
+exports/
+*.log
+.DS_Store
+.env
+.env.*

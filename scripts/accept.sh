@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$0")/.."
+
+scratch="$(mktemp -d)"
+trap 'rm -rf "$scratch"' EXIT
+export HOME="$scratch" XDG_DATA_HOME="$scratch/data" XDG_CONFIG_HOME="$scratch/config" XDG_CACHE_HOME="$scratch/cache"
+check_godot() {
+  godot --headless --path . "$@" > "$scratch/output" 2>&1 || { cat "$scratch/output"; exit 1; }
+  cat "$scratch/output"
+  if grep -Eq 'SCRIPT ERROR:|ERROR:' "$scratch/output"; then exit 1; fi
+}
+check_godot --import
+check_godot --script res://tests/smoke.gd
+check_godot --quit-after 3
+echo "accept: ok"
