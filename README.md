@@ -13,7 +13,7 @@ Explore rural Florida by truck and winch stranded vehicles out of the swamp.
 
 You start behind the wheel. Press M to pause and open the north-up map. Use A or D to highlight a route, then M to drive. The selection changes the steering hints. You can take either trail at any time.
 
-- **Mud Cut · 213 ft (65 m)** — Drive straight up the ruts. Try the [stock 2H climb](#try-the-climb) first. For more grip, fit mud tires at Start or shift into low range.
+- **Mud Cut · 214 ft** — Drive straight up the ruts. The flags are 65 m north of Start. The map measures the slightly longer path over rolling ground. Try the [stock 2H climb](#try-the-climb) first. For more grip, fit mud tires at Start or shift into low range.
 - **Sand Loop · 260 ft (79.2 m)** — Keep the stock tires and 2H. Ease left from Start, straighten through the ford and follow the bend back right. Watch the depth rise to about 9.4 in (0.24 m). Water slows the truck, and mud tires add rolling resistance on sand.
 
 Brake at the flags facing the pickup. Crossing the flags finishes the trail. [Winch the pickup back onto the marked sand](#recover-the-pickup) to finish the job.

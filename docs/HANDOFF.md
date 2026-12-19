@@ -4,7 +4,7 @@
 
 ## Resume development
 
-M1 merged in [#7](https://github.com/Kodade/mud-county/pull/7) and M2 in [#8](https://github.com/Kodade/mud-county/pull/8). Check the current branch, [open issues](https://github.com/Kodade/mud-county/issues) and [plan](PLAN.md). Verify the M3 checks below against the integrated build before moving on. Weekend events remain separate.
+M1 merged in [#7](https://github.com/Kodade/mud-county/pull/7) and M2 in [#8](https://github.com/Kodade/mud-county/pull/8). Check the current branch, [open issues](https://github.com/Kodade/mud-county/issues) and [plan](PLAN.md). M3 is integrated at `9f87532`. Run the hands-on checks below and record the results. Weekend events remain separate.
 
 Run `scripts/accept.sh` with standard Godot 4.8 stable before edits and after integration. To isolate winch physics and delivery rules, run
 
@@ -43,8 +43,8 @@ Use a test account on the computer for save checks. A successful save replaces t
 
 ## Evidence and open checks
 
-On `befdb11`, separate Godot 4.8 headless runs at 60 fixed ticks per second measured a 79.2 m Sand Loop with 1.03 m maximum deviation in scripted 2H (`tests/routes.gd`). On split grip the truck traveled 2.43 m unlocked and 5.25 m with the rear locked (`tests/equipment.gd`). The isolated checkpoint test (`tests/job_save.gd`) passed restoration, invalid-load and backup checks. These runs exclude integrated map controls, live HUD feedback and a real quit/relaunch. The M3 playtest above remains pending.
+**Headless acceptance** — The full `scripts/accept.sh` suite passed on `9f87532` with Godot 4.8 stable, including M1 and M2 regressions, map controls and save recovery. Over 610 physics ticks in 2H, the stock truck advanced 31.23 m versus 37.85 m with mud tires and the rear locker engaged. One Godot process saved a 4.49 m partial pull in a temporary slot. A second resumed the job and recorded one delivery.
 
-The standalone recovery test pulled the truck from 31.2 m to 36.0 m at the anchor. It checked capped overload, loaded detach, retry, one delivery despite zone re-entry and a second delivery after reset. It drives the recovery code directly. Verify main-scene inputs and feedback separately.
+**Scripted captures** — Fixed-step runs with keyboard input and a simulated gamepad on an M2 MacBook Air at 1280 × 720 and 1920 × 1080 showed stock 2H completing Sand Loop through the 9.4 in ford to the flags, the winch under load and one delivery. On Mud Cut, the truck bogged in 2H and reached the flags in 4L.
 
-Previously, on an M2 MacBook Air, scripted Godot 4.8 runs at 1280 × 720 and 1920 × 1080 showed the truck bogging in 2H and passing the flags in 4L. The headless test also injects controller X, right trigger and left stick events. Fixed-step captures do not measure live frame pacing. Hands-on driving, listening, physical controller testing and packaging remain open.
+**Still open** — Drive both routes with a keyboard and a physical controller. Record the device, resolution, driving feel, sound cues and real-time frame pacing. Fixed-step captures cannot establish live performance. Packaging remains untested.
