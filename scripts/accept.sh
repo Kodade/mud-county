@@ -16,5 +16,11 @@ check_godot --fixed-fps 60 --script res://tests/rollover.gd
 check_godot --fixed-fps 60 --script res://tests/smoke.gd
 check_godot --fixed-fps 60 --script res://tests/recovery.gd
 check_godot --fixed-fps 60 --script res://tests/mission.gd
+for test in equipment routes job_save; do
+  check_godot --fixed-fps 60 --script "res://tests/$test.gd"
+done
+for phase in save resume; do
+  check_godot --fixed-fps 60 --script res://tests/county.gd -- "$phase" "$scratch"
+done
 check_godot --quit-after 3
 echo "accept: ok"

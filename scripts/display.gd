@@ -1,5 +1,10 @@
 extends Control
 
+const RouteMap := preload("res://scripts/route_map.gd")
+const WATER := preload("res://assets/icons/hud/water.svg")
+const FUEL := preload("res://assets/icons/hud/fuel.svg")
+const CREEK := Color("b6dbe7")
+const AMBER := Color("ecba58")
 const PINE := Color("0e211b")
 const SAND := Color("ffe7b5")
 const PAPER := Color("f6f0da")
@@ -10,6 +15,7 @@ const STOP := Color("ff8376")
 const DRIVE := preload("res://assets/icons/hud/drive.svg")
 const GRIP := preload("res://assets/icons/hud/grip.svg")
 const LABELS := {"2H": "2WD high", "4H": "4WD high", "4L": "4WD low"}
+@onready var routes := RouteMap.new($"../../Course")
 var pad := false
 var panel := StyleBoxFlat.new()
 
@@ -25,6 +31,10 @@ func _text(at: Vector2, value: String, pixels: int, tint := PAPER, width := -1) 
 
 func _draw() -> void:
 	var game := get_parent().get_parent()
+	if game.map_open:
+		routes.paint(self, game, pad)
+		return
+
 	var recovery = game.recovery
 	if not recovery.attached and not recovery.delivered and recovery.target != "":
 		_brackets(recovery.hook_point())
@@ -36,7 +46,11 @@ func _draw() -> void:
 	_text(Vector2(36, y - 46), str(roundi(absf(truck.speed_mps) * 2.23694)), 40, PAPER, 76)
 	_text(Vector2(36, y - 20), "R MPH" if truck.speed_mps < -0.1 else "MPH", 16, GREEN, 76)
 	draw_rect(Rect2(120, y - 84, 1, 68), Color("758971"))
-	draw_texture_rect(DRIVE, Rect2(140, y - 80, 24, 24), false, GREEN)
+	var drive_icon := Rect2(140, y - 80, 24, 24)
+	draw_texture_rect(DRIVE, drive_icon, false, GREEN)
+	if truck.range_name == "2H":
+		draw_texture_rect_region(DRIVE, Rect2(140, y - 80, 24, 10), Rect2(0, 0, 48, 20), Color("758971"))
+	_instruments(game, y)
 	_text(Vector2(176, y - 54), truck.range_name, 36, SAND)
 	_text(Vector2(140, y - 20), LABELS[truck.range_name], 18)
 	var spin: int = roundi(truck.slip * 6)
@@ -55,6 +69,38 @@ func _draw() -> void:
 		_prompt("Paused   ·   Start to resume" if pad else "Paused   ·   Esc to resume")
 	else:
 		_prompt(_objective(recovery, game.finished))
+		if game.notice != "":
+			_prompt(game.notice, 84)
+
+
+func _instruments(game, y: float) -> void:
+	var truck = game.truck
+	draw_style_box(panel, Rect2(328, y - 100, 240, 100))
+	draw_rect(Rect2(340, y - 84, 1, 68), Color("758971"))
+	_text(Vector2(356, y - 70), "Mud tires" if truck.mud_tires else "Stock tires", 18, SAND)
+	var front := "Locked" if truck.front_locked else "Open"
+	var rear := "Locked" if truck.rear_locked else "Open"
+	if truck.range_name == "2H":
+		front = "Needs 4WD"
+	_text(Vector2(356, y - 43), ("D-right" if pad else "H") + "  Front", 15, GREEN)
+	_text(Vector2(356, y - 18), ("D-left" if pad else "L") + "  Rear", 15, GREEN)
+	_text(Vector2(464, y - 43), front, 15, ORANGE if truck.front_locked else PAPER)
+	_text(Vector2(464, y - 18), rear, 15, ORANGE if truck.rear_locked else PAPER)
+
+	draw_style_box(panel, Rect2(24, y - 148, 544, 44))
+	var fuel_color := AMBER if truck.fuel <= 20 else GREEN
+	draw_texture_rect(FUEL, Rect2(40, y - 138, 24, 24), false, fuel_color)
+	_text(Vector2(72, y - 120), "Fuel %d%%" % roundi(truck.fuel), 16, fuel_color)
+	_text(Vector2(208, y - 120), "Damage %d%%" % roundi(truck.damage), 16, STOP if truck.damage >= 75 else PAPER)
+	draw_texture_rect(WATER, Rect2(388, y - 138, 24, 24), false, CREEK)
+	_text(Vector2(420, y - 120), "Water %.1f in" % (truck.water_depth * 39.37), 16, CREEK)
+
+	var route := "Sand Loop" if game.sand_route else "Mud Cut"
+	var cue := "Flags passed" if game.finished else routes.direction(truck, game.sand_route)
+	draw_style_box(panel, Rect2(24, 24, 232, 80))
+	_text(Vector2(40, 55), route, 18, ORANGE)
+	_text(Vector2(40, 86), cue, 16)
+	_text(Vector2(152, 86), "View  Map" if pad else "M  Map", 16, GREEN)
 
 
 func _controls(y: float) -> void:
@@ -84,11 +130,11 @@ func _objective(job, finished: bool) -> String:
 	return "Cross the flags to reach the stranded pickup"
 
 
-func _prompt(message: String) -> void:
+func _prompt(message: String, top := 24) -> void:
 	var width := ThemeDB.fallback_font.get_string_size(message, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 40
-	var left := (size.x - width) / 2
-	draw_style_box(panel, Rect2(left, 24, width, 52))
-	_text(Vector2(left, 57), message, 20, SAND, width)
+	var left := maxf(272, (size.x - width) / 2)
+	draw_style_box(panel, Rect2(left, top, width, 52))
+	_text(Vector2(left, top + 33), message, 20, SAND, width)
 
 
 func _brackets(point: Vector3) -> void:

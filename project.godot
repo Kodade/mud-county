@@ -71,3 +71,43 @@ pay_out={
 "deadzone": 0.18,
 "events": [Object(InputEventKey,"physical_keycode":90), Object(InputEventJoypadButton,"button_index":9)]
 }
+
+county_map={
+"deadzone": 0.18,
+"events": [Object(InputEventKey,"physical_keycode":77), Object(InputEventJoypadButton,"button_index":4)]
+}
+
+route_left={
+"deadzone": 0.18,
+"events": [Object(InputEventKey,"physical_keycode":65), Object(InputEventJoypadButton,"button_index":13)]
+}
+
+route_right={
+"deadzone": 0.18,
+"events": [Object(InputEventKey,"physical_keycode":68), Object(InputEventJoypadButton,"button_index":14)]
+}
+
+tires={
+"deadzone": 0.18,
+"events": [Object(InputEventKey,"physical_keycode":84), Object(InputEventJoypadButton,"button_index":3)]
+}
+
+save_job={
+"deadzone": 0.18,
+"events": [Object(InputEventKey,"physical_keycode":75), Object(InputEventJoypadButton,"button_index":2)]
+}
+
+resume_job={
+"deadzone": 0.18,
+"events": [Object(InputEventKey,"physical_keycode":74), Object(InputEventJoypadButton,"button_index":1)]
+}
+
+rear_lock={
+"deadzone": 0.18,
+"events": [Object(InputEventKey,"physical_keycode":76), Object(InputEventJoypadButton,"button_index":13)]
+}
+
+front_lock={
+"deadzone": 0.18,
+"events": [Object(InputEventKey,"physical_keycode":72), Object(InputEventJoypadButton,"button_index":14)]
+}

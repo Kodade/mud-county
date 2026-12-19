@@ -1,10 +1,10 @@
 # Mud County · orchestrator handoff
 
-[First recovery #2](https://github.com/Kodade/mud-county/issues/2) · [Controls](../README.md#feel-and-controls) · [Plan](PLAN.md) · [Design](../DESIGN.md)
+[County routes #3](https://github.com/Kodade/mud-county/issues/3) · [Controls](../README.md#feel-and-controls) · [Plan](PLAN.md) · [Design](../DESIGN.md)
 
 ## Resume development
 
-M1 merged in [#7](https://github.com/Kodade/mud-county/pull/7). Check the current branch, [open issues](https://github.com/Kodade/mud-county/issues) and [plan](PLAN.md). Finish #2 before starting [M3 County routes](https://github.com/Kodade/mud-county/issues/3).
+M1 merged in [#7](https://github.com/Kodade/mud-county/pull/7) and M2 in [#8](https://github.com/Kodade/mud-county/pull/8). Check the current branch, [open issues](https://github.com/Kodade/mud-county/issues) and [plan](PLAN.md). M3 is integrated at `9f87532`. Run the hands-on checks below and record the results. Weekend events remain separate.
 
 Run `scripts/accept.sh` with standard Godot 4.8 stable before edits and after integration. To isolate winch physics and delivery rules, run
 
@@ -30,8 +30,21 @@ Run `godot --path .` at 1280 × 720 and 1920 × 1080. Check HUD legibility and c
 3. Pause with Esc. Try E and Q, release them and resume. The hook and length should be unchanged. Reel in until **Pulling**, then detach immediately with E. Check that the pull stops without awarding delivery. If **Overload** appears, pay out with Z to reduce tension.
 4. Reattach while still braking. Expect fresh slack. Hold Q for about 3½ seconds, listening for the pitch to fall as load rises. Release Q and Space, then hold S to draw the pickup back into the white markings just before the flags. Check for **Pickup delivered**, automatic release and no new hook prompt. Reset and repeat with the [controller bindings](../README.md#feel-and-controls).
 
+## M3 county routes playtest
+
+Use a test account on the computer for save checks. A successful save replaces the previous valid checkpoint. Repeat at both M1 resolutions with keyboard and controller. Start M1 and M2 checks on stock tires with Mud Cut selected.
+
+1. Press M while rolling. Confirm both trucks freeze and north stays up. Switch guidance with A/D and close with Esc. Drive the other route to verify free steering. Repeat with View, D-pad left/right and Start. Check that map inputs leave the range, locks and cable alone.
+2. Reset, stop at Start and choose Sand Loop. Drive in stock 2H, easing left toward the west bend. Slow to about 10 mph through the ford. Check for drag and a depth near 9.4 in, then zero on dry sand. Follow the hints back to the flags. Verify **Hook pickup** and complete the M2 recovery. Check that guidance leaves the hook and load readable.
+3. Select Mud Cut and repeat the stock climb. Record fuel and distance after ten seconds of throttle. Reset, stop and fit mud tires with M then T. Repeat with the same throttle and compare slip and progress. Try changing tires away from Start and verify refusal.
+4. Straddle the western mud edge with one side on sand. Compare launches with L off and on. Try H in 2H, then in 4H. Check the front lock only engages in four-wheel drive, widens the turn and clears on cycling back to 2H. Check axle labels after each change.
+5. In a fresh attempt, compare a hard bank impact with gentle braking. Check damage and acceleration. Reset, fit stock tires and hold throttle while bogged in 2H until fuel runs out and verify drive power stops. Reset and check full fuel, zero damage, unlocked 2H and unchanged tires.
+6. Try saving while moving and while hooked. Expect refusal. Pull the pickup partway, detach and wait for both trucks to settle with the pickup short of the delivery zone. Record positions, guidance, range, tires, locks, fuel and damage. Save with M then K, quit, relaunch and press M then J. Compare readings and positions. Expect no cable or residual motion. Reattach, finish once and verify a completed job cannot replace the checkpoint.
+
 ## Evidence and open checks
 
-The standalone recovery test pulled the truck from 31.2 m to 36.0 m at the anchor. It checked capped overload, loaded detach, retry, one delivery despite zone re-entry and a second delivery after reset. It drives the recovery code directly. Verify main-scene inputs and feedback separately.
+**Headless acceptance** — The full `scripts/accept.sh` suite passed on `9f87532` with Godot 4.8 stable, including M1 and M2 regressions, map controls and save recovery. Over 610 physics ticks in 2H, the stock truck advanced 31.23 m versus 37.85 m with mud tires and the rear locker engaged. One Godot process saved a 4.49 m partial pull in a temporary slot. A second resumed the job and recorded one delivery.
 
-Previously, on an M2 MacBook Air, scripted Godot 4.8 runs at 1280 × 720 and 1920 × 1080 showed the truck bogging in 2H and passing the flags in 4L. The headless test also injects controller X, right trigger and left stick events. Fixed-step captures do not measure live frame pacing. Hands-on driving, listening, physical controller testing and packaging remain open.
+**Scripted captures** — Fixed-step runs with keyboard input and a simulated gamepad on an M2 MacBook Air at 1280 × 720 and 1920 × 1080 showed stock 2H completing Sand Loop through the 9.4 in ford to the flags, the winch under load and one delivery. On Mud Cut, the truck bogged in 2H and reached the flags in 4L.
+
+**Still open** — Drive both routes with a keyboard and a physical controller. Record the device, resolution, driving feel, sound cues and real-time frame pacing. Fixed-step captures cannot establish live performance. Packaging remains untested.

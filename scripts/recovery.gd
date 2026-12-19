@@ -174,3 +174,12 @@ func _in_zone() -> bool:
 		and p.z >= _course.DROP_MIN_Z and p.z <= _course.DROP_MAX_Z
 		and pickup.global_basis.y.y > 0.8 and pickup.wheel_contacts.count(true) >= 3
 		and absf(p.y - _course.height_at(p.x, p.z) - Truck.REST_HEIGHT) < 0.4)
+
+
+func pulled_metres() -> float:
+	return _pulled_metres
+
+
+func restore_progress(metres: float) -> void:
+	reset_job()
+	_pulled_metres = metres
