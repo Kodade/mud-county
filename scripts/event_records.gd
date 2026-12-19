@@ -2,6 +2,7 @@ extends RefCounted
 
 const VERSION := 1
 const MAX_BYTES := 1024
+var improved := false
 var _path: String
 var _times: Dictionary
 
@@ -16,13 +17,16 @@ func best(mode: int) -> float:
 
 
 func submit(mode: int, seconds: float) -> String:
+	improved = false
 	if mode < 1 or mode > 3 or not is_finite(seconds) or seconds <= 0:
 		return "Invalid event time."
 	# Refresh before merging so another run's records survive a stale board.
 	_times = _read(_path)
 	if _times.is_empty() and FileAccess.file_exists(_path):
 		return "Cannot read weekend records. File kept."
-	if best(mode) > 0 and seconds >= best(mode):
+	# Allow for JSON round-off on a replay of the same physics ticks.
+	var previous := best(mode)
+	if previous > 0 and previous - seconds <= previous * 1e-14:
 		return ""
 
 	var updated := _times.duplicate()
@@ -41,6 +45,7 @@ func submit(mode: int, seconds: float) -> String:
 		DirAccess.remove_absolute(temp)
 		return "Cannot save weekend records."
 	_times = verified
+	improved = true
 	return ""
 
 
@@ -69,6 +74,11 @@ func _read(path: String) -> Dictionary:
 	# One outer comma plus N-1 between times. Extra commas flag duplicate keys
 	# or trailing commas that Godot's parser otherwise silently accepts.
 	if content.count(",") != data.best.size():
+		return {}
+	# Godot accepts leading zeros and empty fractions. All scalar values
+	# in v1 (version and times) must be positive JSON numbers.
+	var number := RegEx.create_from_string(r":\s*(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?\s*[,}]")
+	if number.search_all(content).size() != data.best.size() + 1:
 		return {}
 	for key in data.best:
 		var seconds = data.best[key]
