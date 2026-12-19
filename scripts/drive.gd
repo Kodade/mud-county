@@ -1,6 +1,7 @@
 extends Node3D
 
 const Pickup := preload("res://scripts/truck_visual.gd")
+const FRONT_LOCK_WARNING := "Select 4H or 4L to lock the front axle."
 var truck := preload("res://scripts/truck.gd").new()
 var recovery := preload("res://scripts/recovery.gd").new()
 var cable := preload("res://scripts/cable.gd").new()
@@ -95,11 +96,14 @@ func _input(event: InputEvent) -> void:
 			truck.toggle_rear()
 		if event.is_action_pressed("front_lock"):
 			if truck.range_name == "2H":
-				_notify_driver("Select 4H or 4L to lock the front axle.")
+				_notify_driver(FRONT_LOCK_WARNING)
 			else:
 				truck.toggle_front()
 		if event.is_action_pressed("range"):
 			truck.cycle_range()
+			if truck.range_name != "2H" and notice == FRONT_LOCK_WARNING:
+				notice = ""
+				display.queue_redraw()
 		if event.is_action_pressed("hook"):
 			recovery.toggle_hook()
 		if event.is_action_pressed("reset"):
