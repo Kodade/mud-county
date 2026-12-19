@@ -26,10 +26,45 @@ func _run() -> void:
 			push_error("Expected empty scratch slot")
 			quit(1)
 			return
+		await _miss_flags()
 		await _save(path)
 	else:
 		await _resume(path)
 	quit(1 if failed else 0)
+
+
+func _miss_flags() -> void:
+	truck.position = Vector3(-19, 0.71, -30)
+	await _advance(30)
+	_key(KEY_W)
+	for i in 900:
+		await physics_frame
+		if truck.position.z <= -65:
+			break
+	_key(KEY_W, false)
+	await physics_frame
+	print("Ford bypass ", truck.position, " finished ", game.finished)
+	_check(truck.position.z <= -65 and truck.position.x < -4.35 and not game.finished, "Missed flags")
+	_key(KEY_SPACE)
+	await _advance(180)
+	_key(KEY_SPACE, false)
+	var stopped: Vector3 = truck.position
+	_tap(KEY_M)
+	_tap(KEY_K)
+	_check(game.notice == "Job saved", "Bypass save " + game.notice)
+	_tap(KEY_M)
+	_tap(KEY_R)
+	_tap(KEY_M)
+	_tap(KEY_J)
+	_tap(KEY_M)
+	await _advance(5)
+	_check(truck.position.distance_to(stopped) < 0.1 and not game.finished, "Bypass restore")
+	# Moving behind the flags from the side is not a crossing.
+	truck.position = Vector3(0, 2.55, -66)
+	await _advance(5)
+	_check(not game.finished, "Side entry behind flags")
+	_tap(KEY_R)
+	await _advance(30)
 
 
 func _save(path: String) -> void:
@@ -98,6 +133,8 @@ func _save(path: String) -> void:
 		if game.finished:
 			break
 	_key(KEY_W, false)
+	_check(game.finished and absf(truck.position.x) < 4.35 and truck.position.z <= -65
+		and not job.delivered, "Crossed flags before recovery")
 	_key(KEY_SPACE)
 	await _advance(90)
 	_tap(KEY_E)

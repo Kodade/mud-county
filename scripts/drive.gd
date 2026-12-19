@@ -7,6 +7,7 @@ var cable := preload("res://scripts/cable.gd").new()
 var reel := 0.0
 var wheels: Array[Node3D] = []
 var finished := false
+var previous_position := Vector3.ZERO
 var sand_route := false
 var map_open := false
 var saves := preload("res://scripts/job_save.gd").new()
@@ -69,6 +70,7 @@ func _map_input(event: InputEvent) -> void:
 	elif event.is_action_pressed("resume_job"):
 		var error := saves.resume_job(self)
 		if error.is_empty():
+			previous_position = truck.position
 			_present(0)
 		_notify_driver("Job restored" if error.is_empty() else error)
 	display.queue_redraw()
@@ -109,6 +111,7 @@ func _input(event: InputEvent) -> void:
 			notice = ""
 			finished = false
 			throttle = 0
+			previous_position = truck.position
 			_present(0)
 
 
@@ -119,8 +122,11 @@ func _physics_process(delta: float) -> void:
 	truck.set_controls(throttle, Input.get_axis("left", "right"), Input.get_action_strength("brake"))
 	reel = Input.get_axis("pay_out", "reel_in")
 	recovery.tick(delta, reel)
-	if truck.position.z <= $Course.point_at(1).z:
-		finished = true
+	var finish_z: float = -$Course.FINISH
+	if not finished and previous_position.z > finish_z and truck.position.z <= finish_z:
+		var t := inverse_lerp(previous_position.z, truck.position.z, finish_z)
+		finished = absf(lerpf(previous_position.x, truck.position.x, t)) < $Course.FLAG_HALF_WIDTH
+	previous_position = truck.position
 
 
 func _process(delta: float) -> void:
