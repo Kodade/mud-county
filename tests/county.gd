@@ -63,6 +63,17 @@ func _miss_flags() -> void:
 	truck.position = Vector3(0, 2.55, -66)
 	await _advance(5)
 	_check(not game.finished, "Side entry behind flags")
+	stopped = truck.position
+	_tap(KEY_M)
+	_tap(KEY_K)
+	_check(game.notice == "Job saved", "Side entry save " + game.notice)
+	_tap(KEY_M)
+	_tap(KEY_R)
+	_tap(KEY_M)
+	_tap(KEY_J)
+	_tap(KEY_M)
+	await _advance(5)
+	_check(truck.position.distance_to(stopped) < 0.1 and not game.finished, "Side entry restore")
 	_tap(KEY_R)
 	await _advance(30)
 

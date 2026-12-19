@@ -146,8 +146,6 @@ func _valid(data: Dictionary, course) -> bool:
 		return false
 	var truck := _transform(data.truck)
 	var pickup := _transform(data.pickup)
-	if not data.finished and truck.origin.z <= -course.FINISH and absf(truck.origin.x) < course.FLAG_HALF_WIDTH:
-		return false
 	var p := pickup.origin
 	if (data.pulled_metres >= 1 and absf(p.x) <= course.DROP_HALF_WIDTH
 			and p.z >= course.DROP_MIN_Z and p.z <= course.DROP_MAX_Z):
