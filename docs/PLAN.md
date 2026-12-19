@@ -8,6 +8,10 @@ Take the 65 m Mud Cut through soft ruts or follow the 79.2 m Sand Loop through a
 
 [M1](https://github.com/Kodade/mud-county/pull/7) established the single trail. [M2](https://github.com/Kodade/mud-county/pull/8) added extraction and delivery. [M3](https://github.com/Kodade/mud-county/pull/9) added route guidance, truck setup and local checkpoints. [M4](https://github.com/Kodade/mud-county/pull/10) added Weekend events and local bests. [v0.1.0](../CHANGELOG.md) covers M0–M4. See the [handoff](HANDOFF.md#evidence-and-open-checks) for outstanding checks.
 
+## Optional source preview
+
+[Granite Creek](../README.md#granite-creek-source-preview) tests whether drivers can judge the crossing and changes in grip from the cab by sight and sound. It runs as a separate untimed drive with no recovery job, checkpoints or event records. Keep the Florida routes and Weekend rules unchanged. See the [playtest](HANDOFF.md#granite-creek-preview-playtest).
+
 ## Delivery order
 
 | ID | Deliverable | Depends on | Done when |

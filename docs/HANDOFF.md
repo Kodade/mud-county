@@ -20,6 +20,14 @@ Run **Sign Windows release** from `main` in Actions. Supply the release tag and 
 
 The workflow checks the ZIP hash, signs only `Windows/Mud County.exe` with Azure Artifact Signing and verifies its Authenticode signature and timestamp after repackaging. Download the signed ZIP from the run and compare its SHA-256 with the run summary. With release approval, replace the Windows ZIP, update `SHA256SUMS.txt` and the release notes, then verify fresh downloads. The workflow itself has read-only access to the release.
 
+## Granite Creek preview playtest
+
+1. Follow the [source launch instructions](../README.md#granite-creek-source-preview). Try entering after loading a job and after moving. Both should keep you in Recovery. Reset a disposable attempt and try again from Start.
+2. Drive in 4L from the cab. Check that you can see the creek exit and pick a line through the mud over the hood. Repeat in chase. Compare the splash and tire sounds with the front and rear wheels entering the creek. Listen for the change from mud to rock on the climb.
+3. Switch apps mid-drive and verify explicit resume. Retry from chase and check for a fresh cab start in 4L. Return from pause, then repeat from the overlook. Verify the saved job and Weekend bests in Recovery.
+
+Record hardware, resolution, keyboard and physical controller results, listening setup and frame pacing separately from headless checks.
+
 ## M4 Weekend events playtest
 
 Run a native desktop smoke test from source with `godot --path .` in a disposable profile. Repeat at 1280 × 720 and 1920 × 1080 with keyboard and physical controller. Follow the [driver guide](../README.md#weekend-events).
