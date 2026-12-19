@@ -42,4 +42,4 @@ Run `scripts/accept.sh` in CI and locally. M0 checks project integrity. M1 adds 
 
 **M4 regression cases** — Check idle staging, movement start, paused time, interrupted unloading, lane exits, airborne finishes, reversing and the 20 s bog boundary. Retry after success and failure. Confirm one result per run, faster times only, persistence after relaunch and preservation of invalid records. Verify event controls leave Recovery equipment and checkpoints intact.
 
-Verify [desktop downloads](../README.md#download-and-play) separately on macOS, Windows and Linux.
+Verify [desktop downloads](../README.md#download-and-play) separately on macOS, Windows and Linux. A later web edition at `mudcounty.kodade.com` depends on measured browser performance. Public deployment and DNS are separate decisions.

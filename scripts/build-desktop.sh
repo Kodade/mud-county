@@ -33,21 +33,25 @@ notice COPYRIGHT.txt 6acd88cfabbcdca0e435cb90b2f90145e06bdd84231b63a420a9ee3585f
 
 # Godot can log errors even when the process exits successfully.
 run_godot() {
-  godot --headless --path . "$@" 2>&1 | tee "$scratch/output"
+  godot --headless "$@" 2>&1 | tee "$scratch/output"
   if grep -q 'ERROR:' "$scratch/output"; then fail "Godot reported errors."; fi
 }
 app="$output/macOS/Mud County.app"
 windows="$output/Windows/Mud County.exe"
 linux="$output/Linux/Mud County.x86_64"
-run_godot --import
-run_godot --export-release macOS "$app"
-run_godot --export-release "Windows Desktop" "$windows"
-run_godot --export-release Linux "$linux"
+run_godot --path . --import
+run_godot --path . --export-release macOS "$app"
+run_godot --path . --export-release "Windows Desktop" "$windows"
+run_godot --path . --export-release Linux "$linux"
 
 resources="$app/Contents/Resources"
 for file in "$app/Contents/MacOS/Mud County" "$resources/Mud County.pck" \
   "$windows" "$output/Windows/Mud County.pck" "$linux" "$output/Linux/Mud County.pck"; do
   [[ -f $file && -s $file ]] || fail "Missing or empty export file: $file"
+  if [[ $file == *.pck ]]; then
+    echo "Smoke testing $file"
+    (cd "$scratch" && HOME="$scratch" run_godot --main-pack "$file" --quit-after 5)
+  fi
 done
 chmod +x "$linux"
 mkdir "$resources/LICENSES"
