@@ -2,6 +2,7 @@ extends RefCounted
 
 # Original Mud County synthesis, distributed under the project MIT license.
 # Bake once at startup. No audio callbacks, external samples or file cache.
+enum TextureKind { DRY, CREEK, MUD, SPLASH }
 const RATE := 22050
 var rng := RandomNumberGenerator.new()
 
@@ -44,26 +45,32 @@ func motor(intake: bool) -> AudioStreamWAV:
 	# pressure vary each pulse. The intake has a shorter, brighter resonance.
 	var samples := PackedFloat32Array()
 	samples.resize(roundi(RATE * 2.45))
-	var paths := [1.0, 0.72, 0.94, 0.83, 0.68, 1.04]
+	var paths := [1.0, 0.74, 0.86, 1.07, 0.67, 0.92]
 	var air := 0.0
+	var body := 0.0
 	var pressure := 0.0
 	var last := -1
+	var phase := 0.0
+	var resonance := 0.0
 	for i in samples.size():
 		var t := float(i) / RATE
-		var phase := 75 * t + 0.035 * sin(11 * t) + 0.014 * sin(31 * t)
+		phase += (75 + 0.47 * sin(11 * t) + 0.36 * sin(31 * t)) / RATE
 		var firing := floori(phase)
 		if firing != last:
-			pressure = paths[firing % 6] * rng.randf_range(0.89, 1.11)
+			pressure = paths[firing % 6] * rng.randf_range(0.71, 1.29)
+			resonance = rng.randf_range(0.91, 1.09) * (188 if intake else 95)
 			last = firing
 		var age := (phase - firing) / 75
-		air = lerpf(air, rng.randf_range(-1, 1), 0.31)
-		var ring := sin(TAU * age * (270 if intake else 112))
-		ring += 0.38 * sin(TAU * age * (495 if intake else 217))
-		ring += air * (1.2 if intake else 0.23)
-		var envelope := sin(PI * age * 75) * exp(-age * (325 if intake else 190))
-		samples[i] = pressure * envelope * ring
-		samples[i] += (0.05 if intake else 0.19) * sin(TAU * phase)
-		samples[i] += 0.04 * sin(PI * phase)
+		air = lerpf(air, rng.randf_range(-1, 1), 0.18 if intake else 0.085)
+		body = lerpf(body, air, 0.046)
+		var ring := sin(TAU * age * resonance)
+		ring += 0.32 * sin(TAU * age * resonance * 1.76)
+		var pulse := sin(PI * age * 75) * exp(-age * (300 if intake else 175))
+		var breath := (air - body) * (2.8 if intake else 0.9)
+		samples[i] = pressure * pulse * (ring + breath)
+		samples[i] += body * 0.65 + breath * 0.12
+		if not intake:
+			samples[i] += 0.085 * sin(PI * phase) + 0.045 * sin(TAU * phase)
 	return _wave(samples)
 
 
@@ -80,7 +87,8 @@ func gears() -> AudioStreamWAV:
 # Two low passes with different time constants form a broad noise band.
 # Random bursts stand in for loose stones, tread suction and water droplets.
 func texture(seconds: float, low: float, high: float, bursts: float, decay: float,
-		bed: float, splash := false) -> AudioStreamWAV:
+		bed: float, kind := TextureKind.DRY) -> AudioStreamWAV:
+	var splash := kind == TextureKind.SPLASH
 	var samples := PackedFloat32Array()
 	samples.resize(roundi(RATE * (seconds if splash else seconds + 0.05)))
 	var slow := 0.0
@@ -97,9 +105,27 @@ func texture(seconds: float, low: float, high: float, bursts: float, decay: floa
 		var t := float(i) / RATE
 		var gain := bed + pulse
 		if splash:
-			gain *= (1 - exp(-90 * t)) * exp(-6 * t)
+			gain *= (1 - exp(-17 * t)) * exp(-3.8 * t)
 		samples[i] = (fast - slow) * gain
+	if kind == TextureKind.MUD or kind == TextureKind.CREEK:
+		_bubbles(samples, kind == TextureKind.MUD)
 	return _wave(samples, not splash)
+
+
+# Layer short swept resonances over filtered flow. Larger trapped air
+# pockets release more slowly under the tread than at the creek surface.
+func _bubbles(samples: PackedFloat32Array, mud: bool) -> void:
+	var count := roundi(samples.size() * (9.0 if mud else 54.0) / RATE)
+	for drop in count:
+		var start := rng.randi_range(0, samples.size() - 1)
+		var hz := rng.randf_range(95, 360) if mud else rng.randf_range(480, 2180)
+		var length := rng.randf_range(0.026, 0.069) if mud else rng.randf_range(0.012, 0.048)
+		var gain := rng.randf_range(0.12, 0.36) if mud else rng.randf_range(0.18, 0.79)
+		for i in mini(roundi(length * RATE), samples.size() - start):
+			var t := float(i) / RATE
+			var u := t / length
+			var phase := hz * t * (1 + u * 0.38)
+			samples[start + i] += gain * sin(TAU * phase) * sin(PI * u) * exp(-3 * u)
 
 
 func bump() -> AudioStreamWAV:
