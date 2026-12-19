@@ -31,6 +31,7 @@ func _ready() -> void:
 	truck.process_mode = Node.PROCESS_MODE_PAUSABLE
 	truck.position = Vector3(0, 0.95, 0)
 	add_child(truck)
+	truck.contacts_updated.connect(_tick_weekend)
 	add_child(recovery)
 	recovery.setup(truck, $Course)
 	add_child(cable)
@@ -156,7 +157,7 @@ func _restart(mode: int) -> void:
 
 
 func _tick_weekend(delta: float) -> void:
-	if weekend.state == "complete" or weekend.state == "failed":
+	if weekend.mode == 0 or weekend.state == "complete" or weekend.state == "failed":
 		return
 	weekend.tick(truck, delta, throttle)
 	if weekend.state == "complete":
@@ -214,7 +215,6 @@ func _physics_process(delta: float) -> void:
 	throttle = Input.get_axis("reverse", "accelerate")
 	truck.set_controls(throttle, Input.get_axis("left", "right"), Input.get_action_strength("brake"))
 	if weekend.mode != 0:
-		_tick_weekend(delta)
 		return
 	reel = Input.get_axis("pay_out", "reel_in")
 	recovery.tick(delta, reel)
