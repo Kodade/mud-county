@@ -15,6 +15,7 @@ var tires: Array[AudioStreamPlayer3D] = []
 var splashes: Array[AudioStreamPlayer3D] = []
 var bumps: Array[AudioStreamPlayer3D] = []
 const TIRE_GAIN := [0.105, 0.19, 0.15]
+var contacts: Array = []
 var wet := [false, false]
 var cooldown := [0.0, 0.0]
 var travel := PackedFloat32Array()
@@ -82,18 +83,36 @@ func _hit(player: AudioStreamPlayer3D, gain: float) -> void:
 	player.play()
 
 
+func _exit_tree() -> void:
+	for player in get_children():
+		player.stop()
+
+
+func reset() -> void:
+	angles.clear()
+	wet.fill(false)
+	cooldown.fill(0.0)
+	previous_range = ""
+	load_factor = 0.0
+	rpm = 760.0
+	for player in bumps + splashes:
+		player.stop()
+	for player in get_children():
+		player.volume_linear = 0.0
+
+
 func update_sound(truck, throttle: float, delta: float, in_cab: bool) -> void:
 	if delta <= 0:
 		return
 	clock += delta
 	var speed := absf(truck.speed_mps)
-	var reset := angles.is_empty() or previous_position.distance_to(truck.global_position) > 3
-	if reset:
+	if previous_position.distance_to(truck.global_position) > 3:
+		reset()
+	var starting := angles.is_empty()
+	if starting:
 		angles = PackedFloat32Array(truck.wheel_angles)
 		travel.resize(4)
 		rolling.fill(speed)
-		for player in bumps + splashes:
-			player.stop()
 		previous_velocity = truck.linear_velocity
 		rpm = 760
 		elapsed = 0
@@ -107,7 +126,7 @@ func update_sound(truck, throttle: float, delta: float, in_cab: bool) -> void:
 			angles[i] = truck.wheel_angles[i]
 		elapsed = 0
 	_motor(truck, throttle, speed, delta, in_cab)
-	_contacts(truck, speed, delta, in_cab, reset)
+	_contacts(truck, speed, delta, in_cab, starting)
 	var outside := 0.48 if in_cab else 1.0
 	var gust := 0.72 + 0.19 * sin(clock * 0.58) + 0.09 * sin(clock * 1.43)
 	_mix(breeze, outside * (0.063 * gust + speed * 0.005), delta)
@@ -117,6 +136,12 @@ func update_sound(truck, throttle: float, delta: float, in_cab: bool) -> void:
 
 
 func _motor(truck, throttle: float, speed: float, delta: float, cab: bool) -> void:
+	if truck.fuel <= 0:
+		rpm = 0
+		load_factor = 0
+		for player in [exhaust, intake, gears]:
+			player.volume_linear = 0
+		return
 	var low: bool = truck.range_name == "4L"
 	var shaft: float = (rolling[2] + rolling[3]) * 0.5
 	if truck.range_name != "2H":
@@ -124,7 +149,7 @@ func _motor(truck, throttle: float, speed: float, delta: float, cab: bool) -> vo
 	# Between physics ticks the apparent angular velocity can jump by a
 	# whole tick. Trust the chassis when the tires have traction.
 	shaft = lerpf(speed, shaft, minf(1, truck.slip * 6))
-	var pedal := clampf(absf(throttle), 0, 1) if truck.fuel > 0 else 0.0
+	var pedal := clampf(absf(throttle), 0, 1)
 	var target := 760 + shaft * (595 if low else 270) + 520 * pedal
 	target += (16 * sin(clock * 4.3) + 9 * sin(clock * 7.1))
 	if previous_range != truck.range_name:
@@ -136,15 +161,14 @@ func _motor(truck, throttle: float, speed: float, delta: float, cab: bool) -> vo
 	load_factor = lerpf(load_factor, pedal * (1 - 0.45 * truck.slip), 1 - exp(-10 * delta))
 	var coast := (1 - load_factor) * clampf(speed / 4, 0, 1)
 	var pitch := rpm / 1500
-	var power := 1.0 if truck.fuel > 0 else 0.0
 	var rumble := 0.14 + 0.16 * load_factor + 0.074 * coast
-	_mix(exhaust, power * rumble * (0.78 if cab else 1.0), delta, pitch)
-	_mix(intake, power * (0.041 + 0.18 * load_factor) * (0.8 if cab else 1.0), delta, pitch)
+	_mix(exhaust, rumble * (0.78 if cab else 1.0), delta, pitch)
+	_mix(intake, (0.041 + 0.18 * load_factor) * (0.8 if cab else 1.0), delta, pitch)
 	var whine := (0.012 + 0.022 * coast) * (1.0 if cab else 0.53)
-	_mix(gears, power * whine * minf(1, shaft / 2), delta, 0.35 + shaft * (0.26 if low else 0.13))
+	_mix(gears, whine * minf(1, shaft / 2), delta, 0.35 + shaft * (0.26 if low else 0.13))
 
 
-func _contacts(truck, speed: float, delta: float, cab: bool, reset: bool) -> void:
+func _contacts(truck, speed: float, delta: float, cab: bool, starting: bool) -> void:
 	var outside := 0.66 if cab else 1.0
 	var shock := previous_velocity.distance_to(truck.linear_velocity)
 	previous_velocity = truck.linear_velocity
@@ -154,16 +178,15 @@ func _contacts(truck, speed: float, delta: float, cab: bool, reset: bool) -> voi
 		var impact := maxf(0, shock - 1.4) if axle == 0 else 0.0
 		for i in range(2 * axle, 2 * axle + 2):
 			var local: Vector3 = truck.wheel_centers[i]
-			var z: float = truck.to_global(local).z
 			var surface := -1
-			if truck.wheel_contacts[i]:
+			var depth := 0.0
+			if not contacts.is_empty() and not contacts[i].surface.is_empty():
 				grounded = true
-				surface = ROCK
-				if z <= -22 and z >= -30:
+				depth = contacts[i].depth
+				surface = MUD if contacts[i].surface == "mud" else ROCK
+				if depth > 0:
 					surface = WATER
 					submerged = true
-				elif z <= -41 and z >= -55:
-					surface = MUD
 				impact = maxf(impact, (local.y - travel[i]) / maxf(delta, 0.016) - 0.82)
 			travel[i] = local.y
 			var spin := minf(truck.slip * 10, maxf(0, rolling[i] - speed))
@@ -173,14 +196,16 @@ func _contacts(truck, speed: float, delta: float, cab: bool, reset: bool) -> voi
 				var voice := tires[i * 3 + kind]
 				voice.position = local
 				var gain: float = TIRE_GAIN[kind] if surface == kind else 0.0
+				if kind == WATER:
+					gain *= 0.32 + 0.68 * smoothstep(0.0, 0.32, depth)
 				_mix(voice, gain * outside * sqrt(motion) * pressure, delta, 0.64 + 0.6 * motion + i * 0.017)
 		if not grounded:
 			submerged = wet[axle]
-		if submerged != wet[axle] and not reset and speed > 0.2:
+		if submerged != wet[axle] and not starting and speed > 0.2:
 			var spray := 0.42 if submerged else 0.16
 			_hit(splashes[axle], spray * outside * minf(1, speed / 4))
 		wet[axle] = submerged
 		cooldown[axle] -= delta
-		if not reset and impact > 0 and cooldown[axle] <= 0:
+		if not starting and impact > 0 and cooldown[axle] <= 0:
 			_hit(bumps[axle], minf(0.32, 0.06 + impact * 0.1))
 			cooldown[axle] = rng.randf_range(0.19, 0.32)
