@@ -199,6 +199,9 @@ func _update_wheel(i: int) -> void:
 		rolling = 0.115 + 0.065 * absf(speed)
 	elif surface == "water":
 		var depth: float = hit.collider.get_meta("water_depth", 0.0)
+		if hit.collider.has_meta("water_level"):
+			var level: float = hit.collider.get_meta("water_level")
+			depth = clampf(level - hit.position.y, 0, depth)
 		water_depth = maxf(water_depth, depth)
 		rolling += depth * (0.05 + 0.08 * absf(speed))
 	elif mud_tires:
