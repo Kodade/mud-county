@@ -46,11 +46,47 @@ func build(course: Node3D) -> void:
 	for z in [course.START_Z + 2, course.END_Z - 2]:
 		for i in 22:
 			_grove(Vector3(rng.randf_range(-15, 15), -1, z + signi(z) * rng.randf_range(0, 9)))
+	_drop_zone(course)
+	_anchor(course.to_local(course.anchor_point()))
 	mesh.generate_normals()
 	var scenery := MeshInstance3D.new()
 	scenery.name = "Flatwoods"
 	scenery.mesh = mesh.commit()
 	course.add_child(scenery)
+
+
+func _drop_zone(course: Node3D) -> void:
+	var width: float = course.DROP_HALF_WIDTH
+	var length: float = course.DROP_MAX_Z - course.DROP_MIN_Z
+	var center: float = (course.DROP_MAX_Z + course.DROP_MIN_Z) / 2
+	var y: float = course.height_at(0, center) + 0.012
+	for side in [-1, 1]:
+		var x: float = side * width
+		_box(Vector3(x, y, center), Vector3(0.18, 0.01, length), PAPER)
+		for z in [course.DROP_MIN_Z, course.DROP_MAX_Z]:
+			_marker(Vector3(x + side * 0.42, y - 0.02, z), false)
+			_box(Vector3(x - side * 0.64, y, z), Vector3(1.1, 0.01, 0.18), PAPER)
+	for z in [course.DROP_MIN_Z, course.DROP_MAX_Z]:
+		for i in range(-2, 3):
+			_box(Vector3(i * 0.72, y, z), Vector3(0.48, 0.01, 0.18), PAPER)
+
+
+func _anchor(eye: Vector3) -> void:
+	var post := eye + Vector3.FORWARD * 0.32
+	_box(post + Vector3.DOWN * 0.32, Vector3(0.4, 1.65, 0.4), BARK)
+	_box(post + Vector3.UP * 0.31, Vector3(0.42, 0.4, 0.42), BLAZE)
+	_box(post + Vector3.UP * 0.31, Vector3(0.43, 0.09, 0.43), PAPER)
+	_box(post, Vector3(0.44, 0.23, 0.48), Color("293332"))
+	_box(eye + Vector3(0, -0.17, -0.08), Vector3(0.13, 0.09, 0.2), BARK)
+	# Stand the eye proud of the steel collar, facing the approach.
+	var ring := TorusMesh.new()
+	ring.inner_radius = 0.13
+	ring.outer_radius = 0.23
+	ring.rings = 16
+	ring.ring_segments = 8
+	mesh.set_color(BLAZE)
+	for vertex in ring.get_faces():
+		mesh.add_vertex(eye + vertex.rotated(Vector3.RIGHT, PI / 2))
 
 
 func _marker(p: Vector3, finish: bool) -> void:
