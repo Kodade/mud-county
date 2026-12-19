@@ -6,21 +6,23 @@ Explore rural Florida by truck and winch stranded vehicles out of the swamp.
 
 **Single-player** · Godot 4.8 · GDScript · Desktop first · [MIT](LICENSE)
 
-> **M2 · First recovery playtest**
-> Run from source. Cross the flags at 65 m, then winch the stranded pickup back onto the marked sand. Route choices come in M3. There is no published build yet.
+> **M3 · County routes playtest**
+> Run from source. Drive straight into the mud or take the west loop through the ford. Both routes lead to the same stranded pickup. There is no published build yet.
 
-## Planned recovery loop
+## Choose a line
 
-1. Choose a recovery job and scout a route through pine flatwoods, orange groves and cypress swamp.
-2. Read the ruts and waterline. Switch from two-wheel drive to four-wheel drive or low range, lock the differentials and pick a line.
-3. Find an anchor, take up the slack and pull the stranded vehicle onto firm ground. Bring it to the marked drop zone.
-4. Use the same terrain for deliveries, exploration, timed hill climbs and weekend mud bogs. Tire choice, fuel and damage change which routes are practical.
+You start behind the wheel. Press M to pause and open the north-up map. Use A or D to highlight a route, then M to drive. The selection changes the steering hints. You can take either trail at any time.
+
+- **Mud Cut · 213 ft (65 m)** — Drive straight up the ruts. Try the [stock 2H climb](#try-the-climb) first. For more grip, fit mud tires at Start or shift into low range.
+- **Sand Loop · 260 ft (79.2 m)** — Keep the stock tires and 2H. Ease left from Start, straighten through the ford and follow the bend back right. Watch the depth rise to about 9.4 in (0.24 m). Water slows the truck, and mud tires add rolling resistance on sand.
+
+Brake at the flags facing the pickup. Crossing the flags finishes the trail. [Winch the pickup back onto the marked sand](#recover-the-pickup) to finish the job.
 
 ## Feel and controls
 
 See the [design guide](DESIGN.md) for terrain cues, the [recovery map and driver display](assets/brand/recovery-guide.png), landing page and [social card](assets/brand/mud-county-social.png).
 
-Set the county in fictional rural Central Florida. Frame the truck against saw palmettos, sandy two-tracks, metal sheds and afternoon storms. Let mud depth show on the tires and make wheelspin audible before the truck bogs down.
+### Driving
 
 | Action | Keyboard | Controller (Xbox labels) |
 | --- | --- | --- |
@@ -28,6 +30,9 @@ Set the county in fictional rural Central Florida. Frame the truck against saw p
 | Steer | A / D | Left stick |
 | Brake | Space | A |
 | Cycle 2H → 4H → 4L | F | X |
+| Toggle rear locker | L | D-pad left |
+| Toggle front locker in 4H or 4L | H | D-pad right |
+| Open county map | M | View (Back) |
 | Attach / detach | E | B |
 | Hold to reel in | Q | RB |
 | Hold to pay out | Z | LB |
@@ -35,6 +40,28 @@ Set the county in fictional rural Central Florida. Frame the truck against saw p
 | Pause / resume | Esc | Start |
 
 Losing focus pauses the drive. Resume explicitly after switching back.
+
+### While the map is open
+
+| Action | Keyboard | Controller (Xbox labels) |
+| --- | --- | --- |
+| Select route guidance | A / D | D-pad left / right |
+| Change tires while stopped at Start | T | Y |
+| Save job | K | X |
+| Resume saved job | J | B |
+| Close map | M / Esc | View / Start |
+
+## Traction and repairs
+
+Lock an axle when one wheel spins and the other still has grip. Unlock before tight turns, especially at the front. Returning to 2H disengages the front locker.
+
+Wheelspin burns extra fuel. An empty tank cuts drive power. Hard impacts increase damage and reduce power. Watch both percentages on the driver display. Reset restarts the job in 2H with both axles unlocked, full fuel and no damage. Your tires stay fitted.
+
+## Save and resume
+
+Detach the cable and let both trucks settle upright on the trail. Open the map and press K before delivery. Each successful save replaces the single local checkpoint in `user://job.json`. Press J on the map after a reset or relaunch to restore both trucks, route guidance, equipment, fuel, damage, flag status and winch progress.
+
+If loading fails, the current attempt stays intact. Before replacing an empty, corrupt or unsupported save, the game keeps a `job.json.bak.*` copy beside it. If backup fails, the save stops. To recover a compatible copy, close the game, preserve the current file and copy the backup to `job.json`.
 
 ## Run the trail
 
@@ -51,7 +78,7 @@ scripts/accept.sh
 
 ## Try the climb
 
-Hold W straight down the ruts until the rear tires spin and speed falls to zero. Keep the throttle down. Tap F once to creep in 4H, then again for 4L. Brake at the checkered flags.
+With stock tires, both lockers off and 2H selected, hold W straight down the ruts until the rear tires spin and speed falls to zero. Keep the throttle down. Tap F once to creep in 4H, then again for 4L. Brake at the checkered flags.
 
 ## Recover the pickup
 
@@ -70,7 +97,7 @@ See the [build plan](docs/PLAN.md) for dependencies, the [issue tracker](https:/
 
 ## Technical direction
 
-Use a rigid chassis with raycast suspension at four wheels. Separate suspension travel, surface grip and drivetrain forces. Author a short route with tagged surface patches and fixed anchors. Bound winch forces, release on reset and keep mission progress independent of the camera.
+Use a rigid chassis with raycast suspension at four wheels. Separate suspension travel, surface grip and drivetrain forces. Build the map and guidance from the same route points as the course. Bound winch forces, release on reset and keep mission progress independent of the camera.
 
 Target macOS, Windows and Linux. A later web edition at `mudcounty.kodade.com` depends on measured browser performance. Keep saves and records on the player's device. No sign-in, multiplayer, telemetry or game server. Bundle runtime resources locally.
 
