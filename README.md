@@ -16,6 +16,25 @@ Choose your platform under **Assets** on the [v0.1.0 GitHub release](https://git
 
 You start in untimed Recovery. Press V at Start for [three timed events](#weekend-events) and local bests.
 
+## Granite Creek source preview
+
+The v0.1.0 downloads contain the Florida game. To try Granite Creek, [run from source](#run-from-source) and press **G** or **D-pad Down** at the start of a fresh Recovery, before touching the throttle or loading a job. You can also launch the drive directly from the repository root.
+
+```sh
+godot --path . res://scenes/granite.tscn
+```
+
+You start in the wagon’s cab in **4L**. Hold W or RT to drive straight through the creek and mud, then climb the granite to the overlook. Use the [usual steering, brake, range and locker controls](#driving).
+
+| Action | Keyboard | Controller |
+| --- | --- | --- |
+| Switch between cab and chase | C | RB |
+| Pause for controls or resume | Esc | Start |
+| Retry in the cab in 4L | R | Y |
+| Return to fresh Recovery while paused or at the overlook | G | D-pad Down |
+
+The drive ends at the overlook. Retry or return to Florida. Your saved job and Weekend bests stay intact.
+
 ## Choose a line
 
 You start behind the wheel. Press M to pause and open the north-up map. Use A or D to highlight a route, then M to drive. The selection changes the steering hints. You can take either trail at any time.

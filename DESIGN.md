@@ -75,6 +75,12 @@ The map, place names, controller prompt and readings are illustrative. This is a
 
 **Motion and sound** — Let tire noise change from sand hiss to mud slap. Winch pitch follows line load. Reduced motion removes camera shake, bob and heavy spray while preserving wheel travel and line position. Keep visual cues readable with audio muted. Pause on focus loss and require explicit resume.
 
+## Granite Creek · source preview
+
+Only this drive takes its cues from the Rubicon Trail in the Sierra Nevada. Break up pale granite with pine shadows, wet stone at the creek edge and dark ruts beyond the water. Give the driver a clear view of the far bank from the seat of an original, unbadged, boxy expedition wagon. Use the hood corners to judge width and keep instructions off the trail.
+
+Let the driver hear the creek before reaching it. Match splash, tire noise and suspension knocks to wheel contact. Keep engine load audible inside the cab. In chase, let the driver see and hear each axle cross the water.
+
 ## Web page
 
 1. **Desktop first** — Center a hero up to 1200 px wide with 32 px gutters. Reserve the left 40% for the badge, wordmark, premise and one primary action. Keep the orange truck and the rut on the right.

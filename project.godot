@@ -122,3 +122,13 @@ start_event={
 "deadzone": 0.18,
 "events": [Object(InputEventKey,"physical_keycode":4194309), Object(InputEventJoypadButton,"button_index":0)]
 }
+
+granite={
+"deadzone": 0.18,
+"events": [Object(InputEventKey,"physical_keycode":71), Object(InputEventJoypadButton,"button_index":12)]
+}
+
+camera_view={
+"deadzone": 0.18,
+"events": [Object(InputEventKey,"physical_keycode":67), Object(InputEventJoypadButton,"button_index":10)]
+}
